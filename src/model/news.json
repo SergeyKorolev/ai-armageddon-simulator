@@ -1,0 +1,101 @@
+{
+  "asOf": "2026-12-16",
+  "items": [
+    {
+      "date": "2026-12-16",
+      "title": "How Deutsche Telekom turns conversation into connection",
+      "url": "https://openai.com/business/customer-stories/deutsche-telekom-iaw",
+      "source": "OpenAI",
+      "sector": "media",
+      "direction": 1
+    },
+    {
+      "date": "2026-12-15",
+      "title": "How Meesho lets AI clear low-risk pull requests",
+      "url": "https://openai.com/business/customer-stories/meesho-code-review-codex",
+      "source": "OpenAI",
+      "sector": "sw",
+      "direction": 1
+    },
+    {
+      "date": "2026-12-14",
+      "title": "At CodeRabbit, a designer turns ideas into software with Codex",
+      "url": "https://openai.com/business/customer-stories/coderabbit-design-production-codex",
+      "source": "OpenAI",
+      "sector": "sw",
+      "direction": 1
+    },
+    {
+      "date": "2026-12-10",
+      "title": "How Jamf built an agentic AI assistant with Amazon Bedrock AgentCore",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-jamf-built-an-agentic-ai-assistant-with-amazon-bedrock-agentcore/",
+      "source": "AWS",
+      "sector": "sw",
+      "direction": 1
+    },
+    {
+      "date": "2026-12-02",
+      "title": "How GoDaddy brings OpenAI Daybreak into everyday security work",
+      "url": "https://openai.com/business/customer-stories/godaddy",
+      "source": "OpenAI",
+      "sector": "sw",
+      "direction": 1
+    },
+    {
+      "date": "2026-11-10",
+      "title": "Singapore Airlines elevates travel & work with OpenAI technology",
+      "url": "https://openai.com/index/singapore-airlines-travel-work",
+      "source": "OpenAI",
+      "sector": "bpo",
+      "direction": 1
+    },
+    {
+      "date": "2026-11-05",
+      "title": "Franklin Templeton uses OpenAI to support investment research",
+      "url": "https://openai.com/index/franklin-templeton",
+      "source": "OpenAI",
+      "sector": "fin",
+      "direction": 1
+    },
+    {
+      "date": "2026-10-28",
+      "title": "Legora is building the agentic operating system for legal work",
+      "url": "https://openai.com/index/legora",
+      "source": "OpenAI",
+      "sector": "prof",
+      "direction": 1
+    },
+    {
+      "date": "2026-10-26",
+      "title": "Greptile takes bug detection beyond code review with GPT-6 Astra",
+      "url": "https://openai.com/index/greptile-code-review-codex-astra",
+      "source": "OpenAI",
+      "sector": "sw",
+      "direction": 1
+    },
+    {
+      "date": "2026-10-06",
+      "title": "How Jump Trading is scaling quant research with ChatGPT",
+      "url": "https://openai.com/index/jump-trading",
+      "source": "OpenAI",
+      "sector": "fin",
+      "direction": 1
+    },
+    {
+      "date": "2026-10-02",
+      "title": "Chatham scales its capital markets expertise with OpenAI",
+      "url": "https://openai.com/index/chatham-financial",
+      "source": "OpenAI",
+      "sector": "fin",
+      "direction": 1
+    },
+    {
+      "date": "2026-09-25",
+      "title": "Wayfair boosts catalog accuracy and support speed with OpenAI",
+      "url": "https://openai.com/index/wayfair",
+      "source": "OpenAI",
+      "sector": "bpo",
+      "direction": 1
+    }
+  ]
+}

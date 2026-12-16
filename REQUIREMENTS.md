@@ -1,0 +1,221 @@
+# Requirements: AI Armageddon Simulator
+
+Sergiy owns this project. Last updated 2026-12-16.
+
+## How this file works
+
+1. **This file drives the product.** Every behaviour, model rule, control and screen element must trace to a requirement here. If something isn't in this file, it doesn't belong in the product.
+2. **Change order:** new request → add or edit the requirement here → implement → tag the code with the requirement ID (`// REQ: MOD-3`) → set the status.
+3. **Origin** says where a requirement came from:
+   - **Sergiy**: asked for directly (date given).
+   - **Derived (ID)**: needed to meet a requirement Sergiy set. The parent ID says which one.
+   - **Proposed** identifies a contributor's idea. It needs Sergiy's approval before implementation.
+4. **Status:** `Done`, `Partial`, `Planned`, `Needs approval`.
+5. **Code** points to where the requirement is implemented. Source paths are relative to `src/` unless they name a file at the project root.
+
+The [December review](DESIGN.md#requirements-review) records the model checks and remaining limits. [New proposals](#proposals-for-review) are listed separately.
+
+---
+
+## G. Goals
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| G-1 | Simulate AI taking every job it **realistically** can, starting from countries' current economic state. | Each sector has a ceiling below 100%, a research reference and an explanation of the tasks that inform the assumption. Show the difference between exposure and realised job cuts. Exact country series and estimated substitution rates still need validation. | Sergiy 12-16 | Partial | `model/scenarios.ts`, `model/countries.ts` |
+| G-2 | Predict the **cascade of consequences**, e.g. developers lose jobs → move into construction → can't buy apartments → housing market falls → builders lose work. | Follow software displacement, construction hiring and repeat layoffs in the US. Show aggregate spending, house prices and construction demand. Individual home purchases remain unmodelled. | Sergiy 12-16 | Partial | `model/engine.ts`, `ui/Cascade.tsx` |
+| G-3 | Model **dependencies between countries**, e.g. US software demand falls → Eastern European IT market collapses. | Automating US sectors alone moves Polish IT orders, jobs and GDP. | Sergiy 12-16 | Done | `model/engine.ts` (foreign channels) |
+| G-4 | Publish online for the public, so the interface must be **slick**. | At phone and desktop widths the controls stay usable without console errors. The Sectors link reveals Quick start below the sticky header. | Sergiy 12-16 | Partial (see DEP-2) | whole app |
+| G-5 | Build step by step. Requirements and design are documented. | REQUIREMENTS.md and DESIGN.md are kept current. | Sergiy 12-16 | Done | `REQUIREMENTS.md`, `DESIGN.md` |
+
+## BRAND. Name
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| BRAND-1 | The product is called **AI Armageddon Simulator** (standard spelling, two d's). Slug: `ai-armageddon-simulator`. | Name shows in the page header, browser title, package name, docs, the folder in ~/Code and the preview. | Sergiy 12-16 | Done | `index.html`, `App.tsx` header, `package.json` |
+
+## MAP. Map and country selection
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| MAP-1 | The user chooses a country on a world map. | Clicking a modelled country opens it. A dropdown offers the same choice. | Sergiy 12-16 | Done | `ui/WorldMap.tsx`, `App.tsx` |
+| MAP-2 | The map colours countries by the impact of the simulation. | Switch between unemployment, GDP, house prices and outsourcing orders. Identify which orders the metric covers when IT and call centres diverge. Non-modelled countries are grey. | Derived (G-3) | Done | `ui/WorldMap.tsx` |
+| MAP-3 | The map shows the selected country's strongest economic links. | Draw at most eight links ranked by positive weight. A country with fewer partners has fewer lines. | Derived (G-3) | Done | `model/links.ts`, `ui/WorldMap.tsx` |
+| MAP-4 | The country title shows its flag. | SVG flag next to the title, so it renders on Windows. Also in the map tooltip, linked-economies table and world feed. | Sergiy 12-16 | Done | `ui/Flag.tsx` |
+| MAP-5 | Country coverage. | 45 economies, including the US and Eastern European IT hubs (PL, UA, RO, CZ, HU). | Derived (G-3) | Done | `model/countries.ts` |
+
+## SEC. Sectors and controls
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| SEC-1 | The user enables or disables automation. | One on/off switch per sector. | Sergiy 12-16 | Done | `App.tsx` sidebar |
+| SEC-2 | Use **standard economic-sector names** (ISIC/NACE), not AI-tool names. | No "coding agents" style labels in controls or the feed. Each sector shows its ISIC code. | Sergiy 12-16 | Done | `model/sectors.ts` |
+| SEC-3 | Sectors are grouped Agriculture / Industry / Services. Services split into business & digital, finance, trade/transport/hospitality, and public & social. | Grouping is the same in the sidebar and the tree. | Sergiy 12-16 | Done | `model/sectors.ts` (`group`, `sub`) |
+| SEC-4 | Each sidebar group is a **node** with total % of GDP, workforce (people and % of jobs), and how many of its sectors are automating. | Values update with the selected country. Counts include single-sector groups such as Finance. | Sergiy 12-16 | Done | `App.tsx` `SIDE_GROUPS` |
+| SEC-5 | Each sector shows GDP share and employment. When enabled it shows the assumed automation ceiling, projected halfway date and evidence. | Identify the country and speed the timing refers to. Distinguish the assumed ceiling from the study result. | Derived (G-1, SEC-4) | Done | `App.tsx`, `model/scenarios.ts` |
+| SEC-6 | Enable **Current trajectory** by default so dragging the timeline immediately shows changes. | Open fresh visits at Q1 2027 with the four Current trajectory sectors enabled worldwide at Expected speed, automatic news timing and no policies. The first slider step must update the results without setup. Invalid links fall back to Current trajectory. Valid shared runs keep their exact settings, including an empty sector selection. | Sergiy 12-16 | Done | `App.tsx` initial state |
+| SEC-7 | Use the same toggle for sectors, groups and the economy. | Use one regular on/off switch for every group, subtree and the full economy. Show the active count. The switch is on when all members are enabled. A click fills a partial selection or turns a fully enabled group off. Keep the rest of the scenario and branch navigation unchanged. | Sergiy 12-16 | Done | `App.tsx`, `ui/EconomyTree.tsx`, `ui/GroupControls.tsx` |
+
+## TREE. Economy breakdown
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| TREE-1 | Show the economy as a **breakdown tree**: Economy → Agriculture, Industry, Services → service subgroups → sectors. | Services can be drilled into. | Sergiy 12-16 | Done | `ui/EconomyTree.tsx` |
+| TREE-2 | **Every node shows its % of the economy** (GDP share) and % of jobs. | Both shares appear at every level, including service subgroups. | Sergiy 12-16 | Done | `ui/EconomyTree.tsx` |
+| TREE-3 | Show current employment, change from the starting quarter, automated share, jobs lost and hires. | Every node shows the estimated jobs at the selected quarter and labels the net change since Q1 2026 separately. Show unchanged employment in words. Poland’s Software & IT services starts with 524,340 jobs. Parent counts sum to their children’s counts before rounding. | Derived (G-2) | Done | `ui/EconomyTree.tsx`, `scripts/review-tree.mjs` |
+| TREE-4 | Sectors can be switched on or off from the tree. | Same state as SEC-1. | Derived (SEC-1) | Done | `ui/EconomyTree.tsx` |
+
+## TIME. Timeline
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| TIME-1 | Run from **Q1 2026** with the pointer at **Q1 2027** on a fresh visit. | Use Q1 2026 as the model baseline with indexes at 100 and no cumulative losses. Start the slider at Q1 2027, four steps into the simulation. Earlier quarters are model estimates. Shared scenarios open on their saved calendar quarter. | Sergiy 12-16 | Done | `model/engine.ts`, `App.tsx` |
+| TIME-2 | Horizon to Q4 2040, with a play button and a scrubbable slider. | The slider and charts span all 60 quarters from Q1 2026 to Q4 2040. Playback stops at Q4 2040. | Derived (G-2) | Done | `App.tsx` header |
+| TIME-3 | Distinguish earlier business use from the additional automation modelled after Q1 2026. | Label the baseline and comparison path as holding existing automation fixed. Cite dated evidence separately from simulated job changes. At Q1 2026, enabling sectors shows the Q1 2027 preview for the viewed country. At the default Q1 2027 position show the selected quarter’s changes. | Sergiy 12-16, preview derived from OUT-2 | Done | `App.tsx`, `ui/OpeningProjection.tsx`, `model/sources.ts` |
+| TIME-4 | Make changes visible while dragging the timeline. | Show the selected country's net jobs, GDP and pay changes beside the timeline. With all sectors off, explain why these figures stay flat and offer a single action to enable the Current trajectory sectors without changing the selected quarter, country, scope, speed, policies or news. Scrubbing alone never changes switches. | Sergiy 12-16, Ukraine screenshot | Done | `App.tsx`, `index.css` |
+
+## MOD. Cascade model (implements G-1, G-2)
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| MOD-1 | Automation follows an S-curve per sector. Countries with lower AI readiness adopt later; physical automation also adopts later where wages are low. | With speed held fixed, Poland reaches half of the software ceiling later than the US. Lower wages delay physical adoption at equal readiness. | Derived (G-1) | Done | `model/engine.ts` `adoption` |
+| MOD-2 | Displaced workers look for jobs in easy-entry sectors (construction, retail, hospitality, transport), which pushes pay down there. | US: pay in those sectors falls once sectors automate. | Derived (G-2) | Done | `model/engine.ts` job search |
+| MOD-3 | Household income (wages, benefits, remittances) drives consumer spending. Spending drives demand and jobs in consumer sectors (second-round layoffs). | In Current trajectory, US spending falls below baseline and retail records demand losses with retail automation off. | Derived (G-2) | Done | `model/engine.ts` incomes, spending |
+| MOD-4 | Spending, unemployment and household debt drive house prices. House prices drive construction jobs. | US: house prices and construction jobs fall when unemployment rises. | Derived (G-2) | Done | `model/engine.ts` housing |
+| MOD-5 | Credit stress and the government budget respond (tax loss, benefit costs). | In Current trajectory, US credit stress rises above zero and the deficit exceeds the no-AI path. | Derived (G-2) | Done | `model/engine.ts` government |
+| MOD-6 | New work re-employs part of excess unemployment, lower prices pass through 40% of net automation savings and rates respond to excess unemployment. Test the housing response against a −30% sensitivity target. | Employment plus unemployment equals the fixed labour force in every country and quarter. Check the housing target with an explicit duration and spending assumption. Report calibration separately from scenario outcomes. | Derived (G-1) | Done | `model/engine.ts`, `model/labour.ts` |
+| MOD-7 | Allocate cross-border AI payments to eligible foreign providers. | Allocate each buyer’s foreign AI bill the following quarter with US, Chinese and other supplier weights of 75, 20 and 5. Exclude the buyer’s own country and normalise the remaining weights. No domestic purchase becomes export income. | Proposed, approved by Sergiy 12-16 | Done | `model/foreign.ts` `allocateAiPayment`, `model/engine.ts` |
+| MOD-8 | Assume 2.5× productivity for Software & IT at full adoption and substantially faster adoption across sectors. | For unchanged output, 10 software workers become 4 worker-equivalents before demand and hiring responses. Expected advances all curves 3× as fast as before. Keep country delays, distinct sector ceilings, quarterly playback and an unchanged baseline observation. | Sergiy 12-16, with 3× timing as a modelling assumption | Done | `model/scenarios.ts`, `model/engine.ts`, `App.tsx` |
+
+## X. Cross-country links (implements G-3)
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| X-1 | Outsourced IT and call-centre demand follows client countries' automation. Offshore work is automated first. | Exclude domestic clients from named and estimated foreign demand. US-only automation leaves US foreign orders unchanged and lowers PL/UA/IN/PH orders. | Derived (G-3) | Done | `model/foreign.ts`, `model/engine.ts` |
+| X-2 | Exports follow partners' spending, with a one-quarter lag. | Only foreign partners contribute, including in the estimate for unlisted partners. Use the previous quarter’s import demand. | Derived (G-3) | Done | `model/foreign.ts`, `model/engine.ts` |
+| X-3 | Remittances follow migrants' pay in the sending country. | Exclude domestic sources. Mexico’s remittance index follows US low-skill earnings with a one-quarter lag. | Derived (G-3) | Done | `model/foreign.ts`, `model/engine.ts` |
+| X-4 | Choose worldwide adoption or a single economy and examine the result anywhere. | Choose any of 45 economies as the adopter independently of the viewed country. Changing the viewed country preserves single-country adoption. Reselecting the active scope is idempotent. Local adoption stays zero outside the chosen scope. | Derived (G-3) | Done | `App.tsx`, `model/engine.ts`, `ui/EconomyTree.tsx` |
+
+## OUT. Charts and tables
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| OUT-1 | **Charts and tables show the changes.** | Show unemployment, GDP, spending, house prices, pay and deficit against a path with no additional automation after Q1 2026. Average pay is total wages per employee relative to the starting average, including changes in sector mix. | Sergiy 12-16 | Done | `ui/LineChart.tsx` |
+| OUT-2 | Headline numbers for the country with change vs Q1 2026. | All changes for the baseline quarter are zero. Future previews state their own date and reflect the selected scenario. Later changes use those same starting values. | Derived (OUT-1) | Done | `App.tsx`, `ui/CountryFigures.tsx` |
+| OUT-3 | Cause-and-effect diagram showing how the shock travels at the current date. | Match the selected quarter and country. Show actual construction employment without inferring homes built. Distinguish IT and call-centre shocks. | Derived (G-2) | Done | `ui/Cascade.tsx` |
+| OUT-4 | Dated feed of cascade events, for this country or the world. | Show only events through the selected quarter. Base explanations on modelled quantities. Name only clients actually contributing to lost orders. | Derived (G-2) | Done | `model/engine.ts` `detect`, `App.tsx` |
+| OUT-5 | Where displaced workers ended up (from sector → to sector, or still looking). | Count displaced people once by first sector and current destination or still looking, including repeat layoffs. Exclude initial unemployment until a later displacement. Show small positive flows. | Derived (G-2) | Done | `model/labour.ts`, `ui/Flows.tsx` |
+| OUT-6 | Linked-economies table with partners' current impact. | Only positive links appear. Each partner’s unemployment and GDP changes match its country view at the same quarter. | Derived (G-3) | Done | `model/links.ts`, `App.tsx` |
+| OUT-7 | "Social stress" score (0–100), combining unemployment, pay, house prices, labour share and spending. | Across countries and quarters the score stays between 0 and 100. With all switches off it rounds to zero. | Proposed, approved by Sergiy 12-16 | Done | `model/engine.ts` `stress` |
+
+## VIS. Visual design
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| VIS-1 | **Icons on every block.** | Tree nodes, sector switches, headline numbers, cause-and-effect boxes. | Sergiy 12-16 | Done | `ui/icons.ts` |
+| VIS-2 | Blocks have an **even thin border on all sides**. No thick coloured left bar. | Each outlined block has the same border width on all four sides. | Sergiy 12-16 | Done | `index.css` |
+| VIS-3 | **Light mode only**, desktop and phone. No dark mode. | Users can select a country, toggle sectors and scrub the timeline on desktop and phone. The page looks the same whatever the system colour setting is. | Sergiy 12-16 (dark mode dropped) | Done | `index.css` |
+| VIS-4 | **Terracotta & teal** uses warm sand, deep teal, terracotta for adverse changes and teal-green for favourable changes. Typography follows VIS-6. | No blue/purple as main colours, no dramatic red. Matches mockup `theme-options/multicolor/6-terracotta.png`. | Sergiy 12-16 (picked option 6 of six multi-colour mockups; replaces "Depression") | Done | `index.css`, `ui/util.ts` `sevColor`, `index.html` fonts |
+| VIS-5 | **Multi-colour categories**: every sector group has its own colour (business & digital teal, finance saffron, trade/transport/hospitality terracotta, public & social sage, industry wine, agriculture olive). The colour tints the group's icons in the sidebar and the breakdown tree. Headline numbers and cause-and-effect boxes get their own icon colours too. | Same group = same colour everywhere. | Sergiy 12-16 (asked for multi-colour) | Done | `ui/icons.ts` `GROUP_COLOR`, `App.tsx`, `ui/EconomyTree.tsx`, `ui/Cascade.tsx` |
+| VIS-6 | Preserve the current typography. | Newsreader for display headings and Libre Franklin for body and controls, with local fallbacks. | Derived (VIS-4, G-5) | Done | `index.css`, `index.html` |
+| VIS-7 | Use the same switch for on/off settings everywhere. | Group, sector and policy switches share one track, thumb, state and keyboard behaviour. Keep multi-choice selectors and navigation separate. News is automatic. | Sergiy 12-16 | Done | `ui/Toggle.tsx`, `index.css` |
+| VIS-8 | Make the country figures and their source numbers easy to read. | Separate labels from prominent values. Keep units and source links readable on phones and desktops, including both export sources and optional remittance and peak unemployment figures. | Sergiy 12-16 | Done | `App.tsx`, `index.css` |
+| VIS-9 | Fix the dropdown arrows. | Both country selectors show a vertically centred chevron inset from the edge with space reserved for the selected text. Keep the native menu, focus ring, keyboard and touch behaviour. | Sergiy 12-16 | Done | `index.css` |
+| VIS-10 | The large country numbers must follow the slider, including annual pay. | Show dated employment, real GDP, annual pay and unemployment with changes since Q1 2026. Scale the starting dollar estimates by the GDP and pay indexes. Keep the initial figures and their source links distinct from simulated results. Test Ukraine in Q4 2029 with sectors off and on. | Sergiy 12-16, Ukraine screenshot | Done | `ui/CountryFigures.tsx`, `App.tsx`, `index.css` |
+| VIS-11 | Keep the interface steady while scrubbing or playing. | For a fixed viewport and scenario, keep the timeline, sharing area, map and country scorecards in place across quarter changes. Reserve space for changing digits, summaries, comparison values and peak unemployment, including at the baseline. Verify desktop and phone layouts. | Sergiy 12-16, timeline screenshots | Done | `App.tsx`, `ui/CountryFigures.tsx`, `ui/Share.tsx`, `ui/EconomyTree.tsx`, `index.css`, `ui/share.css` |
+| VIS-12 | Show a quarterly trend in all eight country scorecards from Q1 2026 through the timeline cursor. | Jobs, real GDP, annual pay, unemployment, cumulative cuts from automation, house price change since Q1 2026, labour share and social stress use the viewed country's scenario and the same units as the cards. Show house price changes to one decimal place. Fit only the elapsed quarters to the chart width. Identify the start and selected quarter and allow inspection of intermediate values. The baseline shows a single point, a constant series stays flat and the cards retain their size while scrubbing. | Sergiy 12-16, Jobs screenshot and request for the other four cards | Done | `ui/CountryFigures.tsx`, `ui/TrendChart.tsx`, `index.css`, `scripts/review-tree.mjs` |
+
+## DATA. Data and references
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| DATA-1 | **Every key figure links to where its data comes from.** | Open numbered references by mouse or keyboard without changing the simulation. Identify assumptions for IT client weights, foreign work and automation ceilings. | Sergiy 12-16 | Done | `model/sources.ts`, `ui/Refs.tsx`, `App.tsx` |
+| DATA-2 | The page says honestly which figures are rounded and which are model estimates. | Stated in the Data note and the sources list. | Derived (DATA-1, G-1) | Done | `App.tsx`, `model/sources.ts` |
+| DATA-3 | Pull exact World Bank and ILO data with a script when the site is built, instead of hand-entered values. | The build records the indicator, observation year and unit for each imported value and identifies any fallback. | Derived (DATA-1, G-4) | Planned | none |
+
+## POL. Policy responses
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| POL-1 | Policy switches: stronger safety net, retraining, AI dividend tax, public works, central bank easing. | Each policy can be switched independently. Soft landing enables all five with the same automation path as Everything plausible. | Proposed, approved by Sergiy 12-16 | Done | `model/scenarios.ts` `POLICIES`, `model/engine.ts` |
+
+## CTRL. Other controls
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| CTRL-1 | Quick-start presets: current trajectory, everything plausible, US shock seen from Poland, soft landing. | Each preset restores its sectors, policies, speed and scope. The US shock selects Poland for viewing and the US for adoption. Both countries can be changed independently. | Proposed, approved by Sergiy 12-16 | Done | `App.tsx` `PRESETS` |
+| CTRL-2 | Explain Slow, Expected and Fast adoption. | Show 0.6×, 1× and 1.5× relative to the faster Expected pace. Explain timing and the separate software productivity assumption next to the controls. Changes leave the automation ceiling and playback speed unchanged. For the same adopter and sector, Fast reaches half the ceiling before Expected and Slow reaches it later, when all three dates fall within the simulation. | Sergiy 12-16 | Done | `App.tsx`, `model/engine.ts` |
+
+## DEP. Delivery
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| DEP-1 | Project lives in `~/Code/ai-armageddon-simulator` on Sergiy's Mac. | The project root contains the requirements, design, source and build configuration. | Sergiy 12-16 | Done | n/a |
+| DEP-2 | Public hosting (GitHub repo + static hosting, custom domain, share image). | The custom domain serves the static build over HTTPS. The public link previews the product name and share image. | Derived (G-4) | Planned | none |
+| DEP-3 | Publish the project to a private GitHub repository. | Track source, documentation, tests, workflow and build configuration on `main`. Keep dependencies and build output local. Verify private visibility and leave public hosting disabled. | Sergiy 12-16 | Done | Git remote `origin` |
+| OSS-1 | Prepare the project for an open-source release. | A contributor can install from the lockfile, run model checks and both builds, and propose a reproducible scenario or data correction. Prepare an MIT source archive, a standalone preview and a static build with an original site icon. Document third-party sources and outstanding release decisions. | Sergiy 12-16 | Done | README, CONTRIBUTING, scripts, .github |
+| SHARE-1 | Open and remix a shared run. | Remove the 2031 sample action. Show sharing for the selected run, including fresh and all-off visits. Keep the saved calendar quarter for links from the previous 2027-based timeline. Preserve country, scope, speed, sectors, policies, map metric, news timing, remix, restore and invalid-link fallback. | Proposed by Codex, approved by Sergiy 12-16 | Done | `model/share.ts`, `ui/Share.tsx`, `App.tsx` |
+
+---
+
+## NEWS. News-informed scenarios
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| NEWS-1 | Read AI news and refresh the evidence available to the simulator. | An unattended scheduled build and a local command read public feeds. Keep dated, attributed links, filter duplicates and retain the last successful snapshot on failure. Never require secrets in the browser. | Sergiy 12-16 | Done | `scripts/update-news.mjs`, `.github/workflows/build.yml`, `model/news.json` |
+| NEWS-2 | Always apply AI news and show the reading log at the bottom. | Apply the latest bundled timing to matching enabled sectors in scope automatically, including presets and links without saved news. Preserve dated adjustments when sharing, editing and restoring a run, including zero net shifts. Place a read-only log at the bottom with dated links, directions, sizes, limitations and a separate label for saved timing that differs from the current evidence. Remove news controls. Keep the baseline quarter unchanged. | Sergiy 12-16 | Done | `model/news.ts`, `model/timing.ts`, `model/share.ts`, `App.tsx`, `ui/News.tsx` |
+
+## Proposals for review
+
+For a global launch, start with **X-5**. Explain which foreign customers changed their orders in any selected economy. Then let a visitor compare one change with a saved run and try a local policy through **POL-2**.
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| X-5 | **Where did the lost orders come from?** Open a country's IT or call-centre order change to see each client's contribution. | In the US shock preset, Poland shows the US contribution, the estimate for unlisted clients and zero local adoption. Contributions add up to the displayed order change. Show the foreign share of local work separately. | Proposed by Codex (G-3) | Needs approval | — |
+| POL-2 | **Can Poland soften a US shock?** Choose where and when a policy starts independently of where AI spreads. | Start Polish retraining in Q1 2031. Compare with the identical US shock without retraining. Earlier quarters match, adoption paths stay fixed, and changing the viewed country leaves the policy in Poland. Show peak unemployment, years of unemployment avoided and the change in peak deficit as a share of GDP. | Proposed by Codex (G-3, POL-1) | Needs approval | — |
+| OUT-8 | **Follow 1,000 displaced workers.** Pick the sector and quarter of first displacement. See where that group ends up. | For a nonempty US software cohort, show current destinations and people seeking work per 1,000. They total 1,000 each quarter. Someone hired in construction and laid off again moves back to job seeking exactly once. Show an empty state for a quarter without displacements. | Proposed by Codex (G-2, OUT-5) | Needs approval | — |
+| OUT-9 | **How much did housing matter?** Let a visitor pause on construction jobs and replay the same scenario with one link disabled. | Hold only the house-price input to construction demand at its no-AI value. Show both employment paths and their difference at the selected quarter. With automation off the difference is zero. Restoring the link reproduces the original run. | Proposed by Codex (G-2, MOD-4) | Needs approval | — |
+| OUT-10 | **When does growth leave households behind?** Flag periods when GDP rises above the no-AI path while household income falls below it. | Show the first such quarter, both changes and the duration. Selecting the event pauses the timeline there. Suppress the event if the two conditions never coincide. | Proposed by Codex (MOD-3, OUT-4) | Needs approval | — |
+| OUT-11 | **Compare against a saved run.** Pin the starting configuration, change one setting and see both paths together. | For any country, compare unemployment, pay and the deficit at the same quarter. Show changed settings. An unchanged run gives zero differences. | Proposed by Codex (SHARE-1) | Needs approval | — |
+| NEWS-3 | **What changed this week?** Show a dated revision with the evidence that moved a sector earlier or later. | Hold all other inputs fixed. Explain the effects of new, corrected and expired reports. If a sector stays at its cap, show no timing change. | Proposed by Codex (NEWS-2) | Needs approval | — |
+
+## Backlog (ideas, not requirements yet)
+
+These need Sergiy's approval before any work starts: comparing two countries side by side, uncertainty ranges, a custom scenario builder.
+
+## Change log
+
+- 2026-12-16 · DEP-3 sets up a private GitHub repository on `main`. Public hosting remains disabled.
+- 2026-12-16 · VIS-12 extends the charts to automation cuts, house prices, labour share and social stress. House price changes show one decimal place so small changes are visible.
+
+- 2026-12-16 · VIS-12 adds quarterly charts to the jobs, real GDP, annual pay and unemployment cards. They show Q1 2026 through the selected quarter and let readers inspect earlier values without moving the timeline.
+
+- 2026-12-16 · VIS-11 keeps the timeline, sharing area, scorecards, sector totals and charts stable when dates and digits change.
+- 2026-12-16 · TIME-1 through TIME-4, OUT-1/2, VIS-10 and TREE-3 use Q1 2026 as the model baseline. The pointer opens at Q1 2027 on a 60-quarter timeline ending in Q4 2040. SHARE-1 removes the 2031 shortcut, keeps the sharing controls visible and preserves calendar dates from earlier links.
+
+- 2026-12-16 · SEC-6 starts new visits with Current trajectory so the first move of the timeline shows projected changes. Valid shared runs preserve their saved sector selection, including all sectors off.
+
+- 2026-12-16 · NEWS-2 automatically applies news timing to enabled sectors, keeps dated shifts when sharing and moves the read-only evidence log below all results and controls.
+- 2026-12-16 · TIME-4 and VIS-10 show changes while scrubbing. The country summary gives current estimates, signed changes and starting values. The all-off message offers four sectors at the selected date.
+- 2026-12-16 · TIME-3 and OUT-1/2 distinguish business use of AI before 2027 from further automation. The timeline previews Q1 2028 at the starting date.
+- 2026-12-16 · VIS-9 reserves space for both native dropdown arrows and stacks the menus on phones.
+
+- 2026-12-16 · VIS-8 enlarges the starting figures and source links. Peak unemployment sits with the live rate. The six results use complete rows at each screen width.
+
+- 2026-12-16 · SEC-7 and VIS-7 use one regular switch for each on/off setting, with the same appearance, keyboard controls and active counts across views.
+
+- 2026-12-16 · CTRL-2 shows adoption multipliers and a rollout example. SEC-7 adds synchronized group controls in the sidebar and economy tree, including partly enabled groups and the whole economy.
+
+- 2026-12-16 · TREE-3 shows estimated job counts at every level of the economy breakdown and labels change separately. The Poland rendering test covers the starting quarter and an active scenario.
+
+- 2026-12-16 · X-4 and SHARE-1 support independent observation and adoption choices, all 1,980 distinct country pairs, a 2031 example and editable links with dated news settings.
+- 2026-12-16 · OSS-1 adds the MIT license, dependency notices, contributor guidance, issue forms, tests and a build workflow. Publishing is opt-in. NEWS-1 and NEWS-2 add a daily RSS refresh and reversible timing changes.
+- 2026-12-16 · TIME-1, MOD-2 through MOD-7, X-1 through X-3 and OUT-1 through OUT-7 now use a common opening quarter, conserved worker counts, corrected earnings and cross-border flows, and a reproducible housing check.
+- 2026-12-16 · G-4, MAP-2 and MAP-3, SEC-4 and SEC-5, TREE-2 and TREE-3, VIS-6 and DATA-1 now cover responsive anchors, positive links, sector totals, country-specific adoption dates, updated typography and keyboard-accessible sources.
+
+- 2026-12-16: Theme changed to "Terracotta & teal" (VIS-4), multi-colour sector groups added (VIS-5), dark mode removed (VIS-3).
+- 2026-12-16: VIS-4 changed to a muted "depression" theme with no dramatic red (the red "Ash & alarm" theme was rejected).
+- 2026-12-16: New theme without blue/purple (VIS-4).
+- 2026-12-16: Renamed to AI Armageddon Simulator (BRAND-1).
+- 2026-12-16: Sergiy approved all five proposed items (MOD-7, OUT-7, POL-1, CTRL-1, CTRL-2).
+- 2026-12-16: v0.1 built (G-1…G-5, MAP, OUT). Sectors renamed to ISIC (SEC-2), tree added (TREE), icons (VIS-1), start at Q1 2027 (TIME-1), all off by default (SEC-6), even borders (VIS-2), flags (MAP-4), group nodes (SEC-4), references (DATA-1), moved to ~/Code (DEP-1). Requirements file restructured so it drives the product.
+- 2026-12-16 · MOD-8 and CTRL-2 set expected Software & IT productivity to 2.5× at full adoption, triple the adoption pace across sectors and show software productivity by quarter.

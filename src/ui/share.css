@@ -1,0 +1,36 @@
+/* REQ: SHARE-1, VIS-11 */
+.share-run, .share-actions, .share-actions button {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+}
+.share-run { flex-wrap: wrap; font-size: 13px; justify-content: space-between }
+.share-summary { flex: 1 1 18rem; container: summary / inline-size }
+.share-summary b { display: block; font: 600 18px/1.2 var(--head); font-variant-numeric: tabular-nums }
+.share-summary p { margin-top: 6px }
+.share-result, .share-value { white-space: nowrap }
+.share-actions { flex: none; white-space: nowrap }
+.share-actions button { min-height: 38px; gap: 6px }
+.share-manual { flex-basis: 100% }
+
+/* Use the space left by the available actions, regardless of the current number of digits. */
+@container summary (max-width: 35rem) {
+  .share-divider { display: none }
+  .share-result { display: block }
+}
+@container summary (max-width: 21rem) {
+  .share-summary b { font-size: 16px }
+}
+@container summary (max-width: 17rem) {
+  .share-value { display: block }
+}
+
+.share-manual input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--zone);
+}

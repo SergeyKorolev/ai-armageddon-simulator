@@ -1,0 +1,26 @@
+name: Suggest data or AI news
+description: Share a source for a country statistic, sector assumption or news adjustment.
+title: "[Evidence] "
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Link to the source
+      description: Prefer the original dataset, study or announcement. Include a table or page number if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: What does the source report?
+      description: Summarise the finding in your own words. Include the publisher, date, period covered, country or sector, and units for any numbers.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should we review in the simulator?
+      description: Identify the input or assumption. Suggest a change or explain why an existing news adjustment may be misleading.
+      placeholder: The study measures time saved on support calls. It does not measure changes in staffing.
+    validations:
+      required: true

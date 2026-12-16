@@ -1,0 +1,10 @@
+/* REQ: SEC-7. Keep branch navigation and automation controls separate. */
+.tree .tbranch { display: flex; flex-direction: column; gap: 6px }
+.tree .tbranch > .tnode.group { flex: 1 1 auto; width: 100% }
+.tree .tbranch > .group-controls { justify-content: center }
+.tree .tnode > .group-controls {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}

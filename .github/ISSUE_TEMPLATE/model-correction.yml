@@ -1,0 +1,24 @@
+name: Correct a model result
+description: Report a calculation, chart or assumption that looks wrong in a specific run.
+title: "[Model] "
+body:
+  - type: textarea
+    id: run
+    attributes:
+      label: How can we reproduce this run?
+      description: Paste a shared run link or give the preset, country viewed, adoption scope, quarter, speed, sectors, policies and any news adjustment.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you see, and what did you expect?
+      description: Name the chart or metric, include values and units, and explain why the result seems wrong.
+      placeholder: I enabled automation only in the US. When I switched to Poland, I expected zero local adoption even if IT orders fell.
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: How could we check the correction?
+      description: A calculation, source, requirement ID or comparison run would help.
