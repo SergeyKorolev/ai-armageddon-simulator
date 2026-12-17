@@ -7,7 +7,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node scripts/review-model.mjs && node scripts/review-share.mjs && node scripts/review-news.mjs && node scripts/review-tree.mjs",
+    "stress": "node scripts/stress-model.mjs",
+    "compare": "node scripts/compare-models.mjs",
+    "test": "node scripts/review-employment.mjs && node scripts/review-model.mjs && node scripts/review-share.mjs && node scripts/review-news.mjs && node scripts/review-tree.mjs",
     "news:update": "node scripts/update-news.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",

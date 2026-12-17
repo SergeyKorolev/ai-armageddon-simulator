@@ -1,6 +1,6 @@
 # Requirements: AI Armageddon Simulator
 
-Sergiy owns this project. Last updated 2026-12-16.
+Sergiy owns this project. Last updated 2026-12-17.
 
 ## How this file works
 
@@ -10,10 +10,60 @@ Sergiy owns this project. Last updated 2026-12-16.
    - **Sergiy**: asked for directly (date given).
    - **Derived (ID)**: needed to meet a requirement Sergiy set. The parent ID says which one.
    - **Proposed** identifies a contributor's idea. It needs Sergiy's approval before implementation.
-4. **Status:** `Done`, `Partial`, `Planned`, `Needs approval`.
+4. **Status:** `Done`, `Partial`, `Planned`, `Needs approval` or `Superseded` with its replacement ID.
 5. **Code** points to where the requirement is implemented. Source paths are relative to `src/` unless they name a file at the project root.
 
 The [December review](DESIGN.md#requirements-review) records the model checks and remaining limits. [New proposals](#proposals-for-review) are listed separately.
+
+## P4. Recurring wages, independent entry and international expansion
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| MOD-25 | Link regular wage growth to sustainable production. | Let paid hours, realised net output, labour slack and hiring pressure affect recurring hourly rates. Pay from production, debit owners once, separate bonuses from base earnings and allow wages to fall. | Sergiy 12-17 P4 | Done | `model/enterprise.ts`, `model/engine.ts` |
+| MOD-26 | Give independent businesses a route to market. | Require viable customer orders and finance from current earnings independent of AI payouts, opening reserves and incumbent new-product profits. Track separate equipment, capacity, sales, starts and closures. Prevent duplicate claims on capital, customers and workers. | Sergiy 12-17 P4 | Done | `model/enterprise.ts`, `model/engine.ts` |
+| X-7 | Let exporters enter and expand without local AI adoption. | Enable first deliveries against foreign orders, let realised service affect future sourcing, enforce finite buyer budgets and reconcile shipments across countries. Preserve domestic-only and no-adoption controls. | Sergiy 12-17 P4 | Done | `model/recovery.ts`, `model/engine.ts` |
+| OUT-15 | Make P4 interpretable and replayable. | Expose the new channels and assumptions, distinguish regular pay from bonuses and independent suppliers from all firms, keep old links reproducible. | Derived (MOD-25, MOD-26, X-7) | Done | `App.tsx`, `model/share.ts`, `ui/WorkBreakdown.tsx` |
+| QA-5 | Challenge the revision against all five earlier models. | Reproduce earlier benchmarks. Isolate pay, entry and international effects, test viability, funding, persistence and failure after withdrawal, and report comparisons and limitations. | Sergiy 12-17 P4 | Done | `scripts/stress-model.mjs`, `scripts/compare-models.mjs`, `ENTERPRISE.md` |
+
+## P3. Repeat customers and business growth without opening savings
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| MOD-23 | Let new demand persist on current income alone. | Default to zero opening household and business balances. Build repeat purchases and customer acquisition from actual deliveries. Bound orders by current earned income after existing claims, allow churn and saturation, and preserve the no-adoption baseline. | Sergiy 12-17 P3 | Done | `model/market.ts`, `model/engine.ts` |
+| MOD-24 | Let viable businesses maintain and expand production from realised sales. | Fund dedicated equipment from current operating profit once. Require viable orders, supplier deliveries and installation. Track incumbent expansion separately from entry and account for depreciation and failure. | Sergiy 12-17 P3 | Done | `model/market.ts`, `model/engine.ts` |
+| OUT-14 | Show and control the P3 market. | Explain regular earnings and reinvestment, make the funding change visible, replay older links and share the selected mode. | Derived (MOD-23, MOD-24) | Done | `App.tsx`, `model/share.ts`, `ui/WorkBreakdown.tsx` |
+| QA-4 | Challenge self-sufficiency against all four prior versions. | Verify archived results, separate removing reserves from mechanism changes, withdraw ongoing support, isolate repeat demand and capital formation, stress failure and persistence beyond 2040 and disclose uncalibrated assumptions. | Sergiy 12-17 P3 | Done | `scripts/stress-model.mjs`, `scripts/compare-models.mjs` |
+
+## P2. Recurring demand, business formation and productivity pay
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| MOD-20 | Let realised productivity gains raise worker earnings. | Transfer a bounded portion of net savings to payroll once, protect prior claims, and reflect the transfer in annual pay, labour income, owner resources and household spending. Zero gains cannot fund a payout. | Sergiy 12-17 P2 | Done | `model/growth.ts`, `model/engine.ts` |
+| MOD-21 | Allow new businesses to start, reinvest and close. | Require viable customer demand and delivered capital, lag installation, track entrants and exits separately from existing lines and net jobs, and remove failed capacity. Reinvestment requires realised operating funds. No automatic hiring or guaranteed recovery. | Sergiy 12-17 P2 | Done | `model/growth.ts`, `model/engine.ts` |
+| MOD-22 | Support recurring demand with earned income. | Separate purchases funded by productivity pay and new activity from ordinary spending and opening reserves. Prevent double counting across spending, capital, trade and investment. Preserve the flat no-adoption baseline. | Sergiy 12-17 P2 | Done | `model/growth.ts`, `model/engine.ts` |
+| OUT-13 | Expose the growth mechanism and its results. | Allow switching the P2 channels off and replaying saved P1 and P0 settings. Show the sources and limits of recurring spending, business formation and pay growth. Clearly label assumptions. | Derived (MOD-20 to MOD-22) | Done | `App.tsx`, `model/share.ts`, `ui/WorkBreakdown.tsx` |
+| QA-3 | Challenge P2 against the three earlier versions. | Replay archived P0 and P1 outputs, compare matched original, P0, P1 and P2 results, and isolate channels. Test zero reserves, depletion and longer horizons, check accounting and failure conditions, and report limitations. | Sergiy 12-17 P2 | Done | `scripts/stress-model.mjs`, `scripts/compare-models.mjs` |
+
+## P1. Economic recovery and new demand
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| MOD-18 | Allow funded demand for new products to expand the market. | Track diverted purchases separately from incremental purchases, their sources of funds and unfulfilled demand. Separate incremental owner income from opening savings. Charge only delivered purchases, respect financing, viable margins, capacity and staffing, and keep the no-adoption baseline flat. No hiring triggered by unemployment alone. | Sergiy 12-17 P1 | Done | `model/engine.ts`, `model/recovery.ts` |
+| MOD-19 | Model recovery outside the locally automated sectors. | Allow equipment finance from existing savings and customer opportunities beyond local automation profits. Account for timing, stock depletion and cross-border effects. Bound flows and reconcile them across all 45 economies. Document uncalibrated assumptions. | Derived (MOD-18) | Done | `model/recovery.ts`, `model/engine.ts` |
+| OUT-12 | Show how new demand affects the selected economy. | Make the recovery assumptions selectable and replayable, show delivered new sales, the amount replacing existing sales and additional demand, and distinguish workers on new products from net jobs. | Derived (MOD-18) | Done | `App.tsx`, `model/share.ts`, `ui/WorkBreakdown.tsx` |
+| QA-2 | Repeat the stress tests against both previous engines. | Preserve original and P0 results, use matched settings, dates and news, flag unavailable comparisons, test spending and financing constraints, and contrast the default with weaker and stronger recovery. Report sensitivities, validation checks and remaining limits. | Sergiy 12-17 P1 | Done | `scripts/stress-model.mjs`, `scripts/compare-models.mjs` |
+
+## P0. Model challenge
+
+These requests supersede conflicting assumptions and fixed outcome targets in the earlier requirements. Keep the 45 economies, the fixed labour force and the no-adoption baseline. Report measured inputs separately from proxies and judgement calls.
+
+| ID | Requirement | Acceptance criteria | Origin | Status | Code |
+|---|---|---|---|---|---|
+| DATA-7 | Replace the wage-based employment split with occupation-by-industry data. | Use sourced joint employment counts, map each worker once to the simulator, document observation years, coverage and any proxy countries or imputation. Ship offline data and reproducible preparation. | Sergiy 12-17 P0 | Done | `model/employment.ts`, `EMPLOYMENT.md`, `US-MATRIX.md` |
+| MOD-16 | Separate automated tasks, productivity, hiring reductions, reduced hours and layoffs. | Distinguish technical capacity from realised staffing. Count unfilled replacements separately from involuntary cuts. Conserve workers and expose the channels in results. | Sergiy 12-17 P0 | Done | `model/work.ts`, `model/labour.ts`, `ui/WorkBreakdown.tsx` |
+| MOD-17 | Tie new jobs to investment, customer orders and profitability. | No automatic openings from unemployment or training. Constrain output and hiring by financed capacity and buyers, account for closures, and test the constraints separately. | Sergiy 12-17 P0 | Done | `model/work.ts`, `model/engine.ts` |
+| X-6 | Let outsourced work expand or contract. | Separate displacement from expansion in demand. Include neutral, growing and shrinking orders, with separate software and support responses, preserved scope and replay. | Sergiy 12-17 P0 | Done | `model/foreign.ts`, `model/share.ts`, `App.tsx` |
+| QA-1 | Repeat the model challenge. | Compare the pre-change and revised default, sector, policy, international and sensitivity experiments on the same news and horizon. Identify changed parameter meanings, report limitations and avoid enforcing forecast signs. Update sources, labels, docs and tests to reflect the revised mechanisms. | Sergiy 12-17 P0 | Done | `scripts/stress-model.mjs`, `STRESS-TESTS.md` |
 
 ---
 
@@ -48,11 +98,11 @@ The [December review](DESIGN.md#requirements-review) records the model checks an
 | ID | Requirement | Acceptance criteria | Origin | Status | Code |
 |---|---|---|---|---|---|
 | SEC-1 | The user enables or disables automation. | One on/off switch per sector. | Sergiy 12-16 | Done | `App.tsx` sidebar |
-| SEC-2 | Use **standard economic-sector names** (ISIC/NACE), not AI-tool names. | No "coding agents" style labels in controls or the feed. Each sector shows its ISIC code. | Sergiy 12-16 | Done | `model/sectors.ts` |
+| SEC-2 | Use **standard economic-sector names** (ISIC/NACE), not AI-tool names. | Use ISIC/NACE labels for industries and identify the clerical occupations with ISCO codes (DATA-7). | Sergiy 12-16 | Done | `model/sectors.ts` |
 | SEC-3 | Sectors are grouped Agriculture / Industry / Services. Services split into business & digital, finance, trade/transport/hospitality, and public & social. | Grouping is the same in the sidebar and the tree. | Sergiy 12-16 | Done | `model/sectors.ts` (`group`, `sub`) |
 | SEC-4 | Each sidebar group is a **node** with total % of GDP, workforce (people and % of jobs), and how many of its sectors are automating. | Values update with the selected country. Counts include single-sector groups such as Finance. | Sergiy 12-16 | Done | `App.tsx` `SIDE_GROUPS` |
 | SEC-5 | Each sector shows GDP share and employment. When enabled it shows the assumed automation ceiling, projected halfway date and evidence. | Identify the country and speed the timing refers to. Distinguish the assumed ceiling from the study result. | Derived (G-1, SEC-4) | Done | `App.tsx`, `model/scenarios.ts` |
-| SEC-6 | Enable **Current trajectory** by default so dragging the timeline immediately shows changes. | Open fresh visits at Q1 2027 with the four Current trajectory sectors enabled worldwide at Expected speed, automatic news timing and no policies. The first slider step must update the results without setup. Invalid links fall back to Current trajectory. Valid shared runs keep their exact settings, including an empty sector selection. | Sergiy 12-16 | Done | `App.tsx` initial state |
+| SEC-6 | Enable **Current trajectory** by default so dragging the timeline immediately shows changes. | Open fresh visits at Q1 2027 with the four Current trajectory sectors enabled worldwide at Aggressive speed, automatic news timing and no policies. The first slider step must update the results without setup. Invalid links fall back to Current trajectory. Valid shared runs keep their exact settings, including an empty sector selection. | Sergiy 12-16 | Done | `App.tsx` initial state |
 | SEC-7 | Use the same toggle for sectors, groups and the economy. | Use one regular on/off switch for every group, subtree and the full economy. Show the active count. The switch is on when all members are enabled. A click fills a partial selection or turns a fully enabled group off. Keep the rest of the scenario and branch navigation unchanged. | Sergiy 12-16 | Done | `App.tsx`, `ui/EconomyTree.tsx`, `ui/GroupControls.tsx` |
 
 ## TREE. Economy breakdown
@@ -61,7 +111,7 @@ The [December review](DESIGN.md#requirements-review) records the model checks an
 |---|---|---|---|---|---|
 | TREE-1 | Show the economy as a **breakdown tree**: Economy → Agriculture, Industry, Services → service subgroups → sectors. | Services can be drilled into. | Sergiy 12-16 | Done | `ui/EconomyTree.tsx` |
 | TREE-2 | **Every node shows its % of the economy** (GDP share) and % of jobs. | Both shares appear at every level, including service subgroups. | Sergiy 12-16 | Done | `ui/EconomyTree.tsx` |
-| TREE-3 | Show current employment, change from the starting quarter, automated share, jobs lost and hires. | Every node shows the estimated jobs at the selected quarter and labels the net change since Q1 2026 separately. Show unchanged employment in words. Poland’s Software & IT services starts with 524,340 jobs. Parent counts sum to their children’s counts before rounding. | Derived (G-2) | Done | `ui/EconomyTree.tsx`, `scripts/review-tree.mjs` |
+| TREE-3 | Show current employment, change from the starting quarter, automated share, jobs lost and hires. | Show estimated jobs at the selected quarter and label the change since Q1 2026 separately. Show unchanged employment in words. Poland’s starting software jobs match the DATA-7 share of employment. Parents sum their children before rounding. | Derived (G-2) | Done | `ui/EconomyTree.tsx`, `scripts/review-tree.mjs` |
 | TREE-4 | Sectors can be switched on or off from the tree. | Same state as SEC-1. | Derived (SEC-1) | Done | `ui/EconomyTree.tsx` |
 
 ## TIME. Timeline
@@ -77,20 +127,27 @@ The [December review](DESIGN.md#requirements-review) records the model checks an
 
 | ID | Requirement | Acceptance criteria | Origin | Status | Code |
 |---|---|---|---|---|---|
-| MOD-1 | Automation follows an S-curve per sector. Countries with lower AI readiness adopt later; physical automation also adopts later where wages are low. | With speed held fixed, Poland reaches half of the software ceiling later than the US. Lower wages delay physical adoption at equal readiness. | Derived (G-1) | Done | `model/engine.ts` `adoption` |
+| MOD-1 | Automation follows an S-curve per sector. Countries with lower AI readiness adopt later; physical automation also adopts later where wages are low. | With speed held fixed, Poland reaches half of the software ceiling later than the US. Lower wages delay physical adoption at equal readiness. Readiness delays are calendar years: the faster adoption pace (MOD-8) does not compress them. | Derived (G-1), lags changed by Sergiy 12-17 (model review) | Done | `model/engine.ts` `adoption` |
 | MOD-2 | Displaced workers look for jobs in easy-entry sectors (construction, retail, hospitality, transport), which pushes pay down there. | US: pay in those sectors falls once sectors automate. | Derived (G-2) | Done | `model/engine.ts` job search |
 | MOD-3 | Household income (wages, benefits, remittances) drives consumer spending. Spending drives demand and jobs in consumer sectors (second-round layoffs). | In Current trajectory, US spending falls below baseline and retail records demand losses with retail automation off. | Derived (G-2) | Done | `model/engine.ts` incomes, spending |
 | MOD-4 | Spending, unemployment and household debt drive house prices. House prices drive construction jobs. | US: house prices and construction jobs fall when unemployment rises. | Derived (G-2) | Done | `model/engine.ts` housing |
 | MOD-5 | Credit stress and the government budget respond (tax loss, benefit costs). | In Current trajectory, US credit stress rises above zero and the deficit exceeds the no-AI path. | Derived (G-2) | Done | `model/engine.ts` government |
-| MOD-6 | New work re-employs part of excess unemployment, lower prices pass through 40% of net automation savings and rates respond to excess unemployment. Test the housing response against a −30% sensitivity target. | Employment plus unemployment equals the fixed labour force in every country and quarter. Check the housing target with an explicit duration and spending assumption. Report calibration separately from scenario outcomes. | Derived (G-1) | Done | `model/engine.ts`, `model/labour.ts` |
+| MOD-6 | Vacancies absorb job seekers. Lower prices pass through 40% of net automation savings by default. Rates respond to excess unemployment. Test housing against the −30% sensitivity target. | Employment plus unemployment equals the fixed labour force in every country and quarter. Check the housing target with an explicit duration and spending assumption. Report calibration separately from scenario outcomes. | Derived (G-1) | Done | `model/engine.ts`, `model/labour.ts` |
 | MOD-7 | Allocate cross-border AI payments to eligible foreign providers. | Allocate each buyer’s foreign AI bill the following quarter with US, Chinese and other supplier weights of 75, 20 and 5. Exclude the buyer’s own country and normalise the remaining weights. No domestic purchase becomes export income. | Proposed, approved by Sergiy 12-16 | Done | `model/foreign.ts` `allocateAiPayment`, `model/engine.ts` |
-| MOD-8 | Assume 2.5× productivity for Software & IT at full adoption and substantially faster adoption across sectors. | For unchanged output, 10 software workers become 4 worker-equivalents before demand and hiring responses. Expected advances all curves 3× as fast as before. Keep country delays, distinct sector ceilings, quarterly playback and an unchanged baseline observation. | Sergiy 12-16, with 3× timing as a modelling assumption | Done | `model/scenarios.ts`, `model/engine.ts`, `App.tsx` |
+| MOD-8 | Software has a 2.5× technical ceiling. Apply review and scheduling adjustments under MOD-16. | A 60% technical ceiling with 75% conversion reduces 10 hours to 5.5 hours of labour. Apply the 3× acceleration to sector curves, preserve distinct ceilings, quarterly playback and an unchanged starting observation. | Sergiy 12-16, with 3× timing as a modelling assumption | Done | `model/scenarios.ts`, `model/engine.ts`, `App.tsx` |
+| MOD-9 | Automation also adds supply. Owners invest part of their retained savings, domestic AI spending is income for domestic providers, and capital income follows output. | Under Invested, half of retained net savings becomes investment orders a quarter later, split 30% construction, 40% manufacturing and 30% software. Delivered output requires staff. Include domestic provider income in residual capital income. Wages, capital income and savings passed to households add up to GDP. Report the resulting GDP change in QA-1. | Sergiy 12-17 (model review) | Done | `model/engine.ts` |
+| MOD-10 | Pay is sticky downward. | Every sector’s hourly pay index stays at or above 0.85 of its Q1 2026 level in each preset. Reduced paid hours can further lower annual pay. | Sergiy 12-17 (model review) | Done | `model/engine.ts` |
+| MOD-11 | Unemployment benefits reach only covered job seekers. | Benefit spending uses the replacement rate times a coverage share: 0.28 for the US (Department of Labor recipiency rate, 2025). Other economies keep full coverage of their effective replacement rate until DATA-3 imports values. | Sergiy 12-17 (model review) | Done | `model/countries.ts`, `model/engine.ts` |
+| MOD-12 | Public debt and borrowing costs respond to extra deficits only. | With no further automation, debt stays at its starting share of GDP (baseline nominal growth is assumed to stabilise it). Only the deficit above the 3% baseline adds to debt. Each point of debt above the start lowers the spending target by 0.03 points and housing rate support by 0.02 points, so policies are not free. | Sergiy 12-17 (model review) | Done | `model/engine.ts` |
+| MOD-13 | The rate at which new kinds of work absorb job seekers is a named, sourced assumption. | 2.5% of excess job seekers a quarter (4.5% with retraining) is one named constant. The source list cites the research basis and states that 1% to 5% moves US 2040 unemployment from +8 to 0 points. | Sergiy 12-17 (model review) | Superseded by MOD-17 | Historical benchmark in `STRESS-TESTS.md` |
+| MOD-14 | Working-age population changes over time. | Use UN population projections for each economy’s working-age trend while keeping workers conserved. | Sergiy 12-17 (model review) | Planned (needs DATA-3) | none |
+| MOD-15 | **Where AI profits go.** A visitor chooses what owners do with the automation savings they keep: Hoarded, Invested or Shared. | Invested invests half the retained amount. Hoarded passes 15% to prices, invests nothing and spends 2% of additional capital income. Shared pays half of retained savings to households and invests a quarter. Check income accounting for each setting. Presets and older links default to Invested. Record GDP sensitivity under QA-1. | Sergiy 12-17 | Done | `model/engine.ts`, `model/share.ts`, `App.tsx` |
 
 ## X. Cross-country links (implements G-3)
 
 | ID | Requirement | Acceptance criteria | Origin | Status | Code |
 |---|---|---|---|---|---|
-| X-1 | Outsourced IT and call-centre demand follows client countries' automation. Offshore work is automated first. | Exclude domestic clients from named and estimated foreign demand. US-only automation leaves US foreign orders unchanged and lowers PL/UA/IN/PH orders. | Derived (G-3) | Done | `model/foreign.ts`, `model/engine.ts` |
+| X-1 | Outsourced software and customer support orders respond separately to client automation (X-6). | Exclude domestic buyers from named and estimated demand. US-only automation leaves US foreign orders unchanged. Test losses, stable volumes and expansion for overseas suppliers. | Derived (G-3) | Done | `model/foreign.ts`, `model/engine.ts` |
 | X-2 | Exports follow partners' spending, with a one-quarter lag. | Only foreign partners contribute, including in the estimate for unlisted partners. Use the previous quarter’s import demand. | Derived (G-3) | Done | `model/foreign.ts`, `model/engine.ts` |
 | X-3 | Remittances follow migrants' pay in the sending country. | Exclude domestic sources. Mexico’s remittance index follows US low-skill earnings with a one-quarter lag. | Derived (G-3) | Done | `model/foreign.ts`, `model/engine.ts` |
 | X-4 | Choose worldwide adoption or a single economy and examine the result anywhere. | Choose any of 45 economies as the adopter independently of the viewed country. Changing the viewed country preserves single-country adoption. Reselecting the active scope is idempotent. Local adoption stays zero outside the chosen scope. | Derived (G-3) | Done | `App.tsx`, `model/engine.ts`, `ui/EconomyTree.tsx` |
@@ -102,7 +159,7 @@ The [December review](DESIGN.md#requirements-review) records the model checks an
 | OUT-1 | **Charts and tables show the changes.** | Show unemployment, GDP, spending, house prices, pay and deficit against a path with no additional automation after Q1 2026. Average pay is total wages per employee relative to the starting average, including changes in sector mix. | Sergiy 12-16 | Done | `ui/LineChart.tsx` |
 | OUT-2 | Headline numbers for the country with change vs Q1 2026. | All changes for the baseline quarter are zero. Future previews state their own date and reflect the selected scenario. Later changes use those same starting values. | Derived (OUT-1) | Done | `App.tsx`, `ui/CountryFigures.tsx` |
 | OUT-3 | Cause-and-effect diagram showing how the shock travels at the current date. | Match the selected quarter and country. Show actual construction employment without inferring homes built. Distinguish IT and call-centre shocks. | Derived (G-2) | Done | `ui/Cascade.tsx` |
-| OUT-4 | Dated feed of cascade events, for this country or the world. | Show only events through the selected quarter. Base explanations on modelled quantities. Name only clients actually contributing to lost orders. | Derived (G-2) | Done | `model/engine.ts` `detect`, `App.tsx` |
+| OUT-4 | Dated feed of cascade events, for this country or the world. | Show only events through the selected quarter. Base explanations on modelled quantities. Name only clients actually contributing to the change in orders. | Derived (G-2) | Done | `model/engine.ts` `detect`, `App.tsx` |
 | OUT-5 | Where displaced workers ended up (from sector → to sector, or still looking). | Count displaced people once by first sector and current destination or still looking, including repeat layoffs. Exclude initial unemployment until a later displacement. Show small positive flows. | Derived (G-2) | Done | `model/labour.ts`, `ui/Flows.tsx` |
 | OUT-6 | Linked-economies table with partners' current impact. | Only positive links appear. Each partner’s unemployment and GDP changes match its country view at the same quarter. | Derived (G-3) | Done | `model/links.ts`, `App.tsx` |
 | OUT-7 | "Social stress" score (0–100), combining unemployment, pay, house prices, labour share and spending. | Across countries and quarters the score stays between 0 and 100. With all switches off it rounds to zero. | Proposed, approved by Sergiy 12-16 | Done | `model/engine.ts` `stress` |
@@ -131,6 +188,9 @@ The [December review](DESIGN.md#requirements-review) records the model checks an
 | DATA-1 | **Every key figure links to where its data comes from.** | Open numbered references by mouse or keyboard without changing the simulation. Identify assumptions for IT client weights, foreign work and automation ceilings. | Sergiy 12-16 | Done | `model/sources.ts`, `ui/Refs.tsx`, `App.tsx` |
 | DATA-2 | The page says honestly which figures are rounded and which are model estimates. | Stated in the Data note and the sources list. | Derived (DATA-1, G-1) | Done | `App.tsx`, `model/sources.ts` |
 | DATA-3 | Pull exact World Bank and ILO data with a script when the site is built, instead of hand-entered values. | The build records the indicator, observation year and unit for each imported value and identifies any fallback. | Derived (DATA-1, G-4) | Planned | none |
+| DATA-4 | Check the model against observed 2026 data. | Compare US unemployment with quarterly BLS observations and a flat benchmark (QA-1). Check US industry × occupation totals and retain the India FY25 tech total under DATA-7. Identify changes in sector definitions and avoid treating input totals as independent validation. | Sergiy 12-17 (model review) | Done | `model/countries.ts`, `scripts/review-model.mjs` |
+| DATA-5 | Sector output reflects each country’s pay structure and output without many jobs. | Software and call-centre pay relative to the national average rises as national pay falls (India software about 4.5×). Natural resource rents (World Bank, % of GDP) form a separate output block with no jobs that follows export demand. Sector shares plus the resource block sum to 100% of GDP. | Sergiy 12-17 (model review) | Done | `model/countries.ts`, `model/engine.ts`, `ui/util.ts` |
+| DATA-6 | Use each country’s own tax take and baseline deficit. | Replace the uniform 30% tax on wage changes and 3% baseline deficit with IMF figures. | Sergiy 12-17 (model review) | Planned (needs DATA-3) | none |
 
 ## POL. Policy responses
 
@@ -143,7 +203,7 @@ The [December review](DESIGN.md#requirements-review) records the model checks an
 | ID | Requirement | Acceptance criteria | Origin | Status | Code |
 |---|---|---|---|---|---|
 | CTRL-1 | Quick-start presets: current trajectory, everything plausible, US shock seen from Poland, soft landing. | Each preset restores its sectors, policies, speed and scope. The US shock selects Poland for viewing and the US for adoption. Both countries can be changed independently. | Proposed, approved by Sergiy 12-16 | Done | `App.tsx` `PRESETS` |
-| CTRL-2 | Explain Slow, Expected and Fast adoption. | Show 0.6×, 1× and 1.5× relative to the faster Expected pace. Explain timing and the separate software productivity assumption next to the controls. Changes leave the automation ceiling and playback speed unchanged. For the same adopter and sector, Fast reaches half the ceiling before Expected and Slow reaches it later, when all three dates fall within the simulation. | Sergiy 12-16 | Done | `App.tsx`, `model/engine.ts` |
+| CTRL-2 | Explain Cautious, Aggressive and Extreme adoption. | Show 0.6×, 1× and 1.5× relative to the Aggressive pace (the former Expected). The labels say that even the middle option is faster than published forecasts. Explain timing and the separate software productivity assumption next to the controls. Changes leave the automation ceiling and playback speed unchanged. For the same adopter and sector, Extreme reaches half the ceiling before Aggressive and Cautious reaches it later, when all three dates fall within the simulation. | Sergiy 12-16, labels renamed 12-17 (model review) | Done | `App.tsx`, `model/engine.ts` |
 
 ## DEP. Delivery
 
@@ -151,9 +211,11 @@ The [December review](DESIGN.md#requirements-review) records the model checks an
 |---|---|---|---|---|---|
 | DEP-1 | Project lives in `~/Code/ai-armageddon-simulator` on Sergiy's Mac. | The project root contains the requirements, design, source and build configuration. | Sergiy 12-16 | Done | n/a |
 | DEP-2 | Public hosting (GitHub repo + static hosting, custom domain, share image). | The custom domain serves the static build over HTTPS. The public link previews the product name and share image. | Derived (G-4) | Planned | none |
-| DEP-3 | Publish the project to a private GitHub repository. | Track source, documentation, tests, workflow and build configuration on `main`. Keep dependencies and build output local. Verify private visibility and leave public hosting disabled. | Sergiy 12-16 | Done | Git remote `origin` |
+| DEP-3 | Publish the project to a private GitHub repository. | Track source, documentation, tests, workflow and build configuration on `main`. Keep dependencies and build output local. Verify private visibility and leave public hosting disabled. | Sergiy 12-16 | Superseded by DEP-4 | Git remote `origin` |
+| DEP-4 | Publish the simulator source on GitHub. | Make the latest `main` commit, README, screenshots, model and tests accessible without signing in. Keep dependencies and build output out of Git. | Sergiy 12-17 | Done | [GitHub repository](https://github.com/SergeyKorolev/ai-armageddon-simulator) |
 | OSS-1 | Prepare the project for an open-source release. | A contributor can install from the lockfile, run model checks and both builds, and propose a reproducible scenario or data correction. Prepare an MIT source archive, a standalone preview and a static build with an original site icon. Document third-party sources and outstanding release decisions. | Sergiy 12-16 | Done | README, CONTRIBUTING, scripts, .github |
-| SHARE-1 | Open and remix a shared run. | Remove the 2031 sample action. Show sharing for the selected run, including fresh and all-off visits. Keep the saved calendar quarter for links from the previous 2027-based timeline. Preserve country, scope, speed, sectors, policies, map metric, news timing, remix, restore and invalid-link fallback. | Proposed by Codex, approved by Sergiy 12-16 | Done | `model/share.ts`, `ui/Share.tsx`, `App.tsx` |
+| OSS-2 | Introduce the open-source simulator in the README. | Explain the scenarios and their limits, local setup, model checks and how to contribute. Include all three supplied screenshots with descriptive alternative text and repository-relative paths. | Sergiy 12-17 | Done | `README.md`, `docs/screenshots/` |
+| SHARE-1 | Open and remix a shared run. | Remove the 2031 sample action. Show sharing for the selected run, including fresh and all-off visits. Keep the saved calendar quarter for links from the previous 2027-based timeline. Preserve country, scope, speed, sectors, policies, profits, order response, recovery, productivity pay and startups, repeat customers and business growth, wages, new firms and exports, map metric, news timing, remix, restore and invalid-link fallback. Links without an order response use Shrink. Valid older links without recovery use Switch only. Fresh runs and presets use Moderate with all three growth switches on. Missing growth, market or enterprise flags leave those features off. | Proposed by Codex, approved by Sergiy 12-16 | Done | `model/share.ts`, `ui/Share.tsx`, `App.tsx` |
 
 ---
 
@@ -183,6 +245,24 @@ For a global launch, start with **X-5**. Explain which foreign customers changed
 These need Sergiy's approval before any work starts: comparing two countries side by side, uncertainty ranges, a custom scenario builder.
 
 ## Change log
+
+- 2026-12-17 · DEP-4 supersedes the initial private release with public access to the source, model comparisons and illustrated README. Website hosting remains a separate task under DEP-2.
+
+- 2026-12-17 · OSS-2 adds three screenshots and reproducible local examples to the [README](README.md), along with setup, model limitations, checks and contribution guidance.
+
+- 2026-12-17 · P4. MOD-25 ties recurring wages to net output per hour. MOD-26 funds entrants from current earnings outside AI and new products. X-7 enables first foreign deliveries and shifts orders with delivery performance. OUT-15 and SHARE-1 add the switch, breakdowns and old-link replay. QA-5 compares six models and tests persistent wage pressure, financing and withdrawal through 2060 in [ENTERPRISE.md](ENTERPRISE.md).
+
+- 2026-12-17 · P3 growth. MOD-23 and MOD-24 replace opening balances with customer retention and referrals funded by current pay and dedicated equipment funded by realised margins. OUT-14 and SHARE-1 add the independent market switch, funding and equipment details, and old-link replay. QA-4 compares five versions, withdraws launch support and checks replacement of lost capacity through 2060.
+
+- 2026-12-17 · P2 growth. MOD-20 through MOD-22 add productivity pay, funded business entry and exit, and recurring purchases from earnings. OUT-13 and SHARE-1 expose the switch and funding sources while preserving old links. QA-3 compares all four versions, replays the P0 and P1 archives and tests demand after funding stops through 2050.
+
+- 2026-12-17 · P1 recovery. MOD-18 and MOD-19 separate additional purchases funded from income or finite savings, trade settlement and capacity finance. OUT-12 and SHARE-1 add the three recovery assumptions and a sales breakdown. QA-2 preserves the original and P0 benchmarks, tests stock and flow accounting, and compares all three versions. G-4 gives unnumbered map features stable keys when switching scenarios.
+
+- 2026-12-17 · P0 model challenge. DATA-7 adds occupation-by-industry allocations. MOD-16 separates hours, staffing and departures. MOD-17 replaces MOD-13 with funded vacancies. X-6 adds three order responses and SHARE-1 stores the choice. QA-1 records the matched comparison and removes fixed GDP sign targets.
+
+- 2026-12-17 · MOD-15 adds the “Where AI profits go” control (Hoarded, Invested, Shared; Invested by default). CTRL-1 presets set Invested and SHARE-1 links store the choice.
+
+- 2026-12-17 · Model review fixes (Sergiy approved). MOD-9 adds investment, output from new work, full price gains, domestic AI income and output-linked profits. MOD-10 to MOD-13 add sticky pay, benefit coverage, a stable debt baseline with borrowing costs, and a sourced new-work rate. MOD-1 keeps readiness delays in calendar years, X-1 lowers the offshore multiplier to 1.0, CTRL-2 renames the speeds Cautious, Aggressive and Extreme. DATA-4 and DATA-5 correct US and Indian software and call-centre headcounts, add country pay structures and a resource output block, and check 2026 against BLS data. MOD-14 and DATA-6 are planned.
 
 - 2026-12-16 · DEP-3 sets up a private GitHub repository on `main`. Public hosting remains disabled.
 - 2026-12-16 · VIS-12 extends the charts to automation cuts, house prices, labour share and social stress. House price changes show one decimal place so small changes are visible.

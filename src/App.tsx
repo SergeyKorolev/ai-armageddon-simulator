@@ -2,8 +2,14 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import { COUNTRIES, COUNTRY_BY_CODE } from './model/countries'
 import { SECTORS } from './model/sectors'
 import { SCENARIOS, POLICIES, SOFTWARE_PRODUCTIVITY, setGroupEnabled } from './model/scenarios'
-import { simulate, BASELINE_LABEL, DEFAULT_T, END_YEAR, STEPS, quarterLabel, type SimConfig, type Snap, type SimEvent } from './model/engine'
+import { simulate, BASELINE_LABEL, DEFAULT_PROFIT_USE, type ProfitUse, DEFAULT_T, END_YEAR, STEPS, quarterLabel, type SimConfig, type Snap, type SimEvent } from './model/engine'
 import { linksOf } from './model/links'
+import WorkBreakdown from './ui/WorkBreakdown'
+import { DEFAULT_ORDER_RESPONSE, ORDER_RESPONSES, type OrderResponse } from './model/foreign'
+import { DEFAULT_RECOVERY, RECOVERIES, RECOVERY_RULES, type Recovery } from './model/recovery'
+import { GROWTH } from './model/growth'
+import { marketShareFor } from './model/market'
+import { ENTERPRISE } from './model/enterprise'
 import type { MetricId } from './ui/metrics'
 import { readRun } from './model/share'
 import { timingFor } from './model/news'
@@ -38,7 +44,23 @@ const SIDE_GROUPS: { label: string; icon: string; ids: SectorId[] }[] = [
 
 const DEFAULT_SCEN = SCENARIOS.filter((s) => s.defaultOn).map((s) => s.id)
 const ALL_SECTORS = SCENARIOS.map(s => s.id)
-const SPEEDS = [[0.6, 'Slow'], [1, 'Expected'], [1.5, 'Fast']] as const
+// REQ: CTRL-2. Even the middle option is faster than published forecasts.
+const SPEEDS = [[0.6, 'Cautious'], [1, 'Aggressive'], [1.5, 'Extreme']] as const
+// REQ: MOD-15. What owners do with the savings they keep.
+const PROFIT_CHOICES: [ProfitUse, string, string][] = [
+  ['hoard', 'Hoarded', 'Owners keep most of the savings. They invest none of their AI profits and pass on 15% of savings as lower prices.'],
+  ['invest', 'Invested', 'Default. Half of what owners keep is invested in building, equipment and software, and 40% of savings reach households as lower prices.'],
+  ['share', 'Shared', 'Half of what owners keep is paid out to households and a quarter is invested.'],
+]
+// REQ: OUT-12. These scenarios vary extra spending and equipment finance.
+const RECOVERY_LABEL: Record<Recovery, string> = { switch: 'Switch only', moderate: 'Moderate', strong: 'Strong' }
+function recoveryHint(recovery: Recovery, market: boolean) {
+  if (recovery === 'switch') return 'Buyers switch spending from existing products to new ones. They place no additional orders.'
+  const { householdReserve, drawRate, businessReserve, incomeShare } = RECOVERY_RULES[recovery]
+  // REQ: OUT-14. The same choice now scales customer demand with zero reserves.
+  if (market) return `Repeat customers and buyers they attract can spend up to ${marketShareFor(recovery) * 100}% of regular pay. Owners can spend up to ${incomeShare * 100}% of eligible extra income.`
+  return `Buyers can use up to ${incomeShare * 100}% of eligible extra owner income and ${drawRate * 100 / 4}% of remaining savings each quarter. Household savings start at ${householdReserve * 100}% of annual payroll. Firms have ${businessReserve * 100}% of GDP in reserves for equipment to fill profitable local and export orders.`
+}
 const countryOptions = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name)).map(x => <option key={x.code} value={x.code}>{x.name}</option>)
 const BASE = simulate({ scenarios: [], policies: [], speed: 1, scope: 'all' })
 
@@ -68,6 +90,18 @@ export default function App() {
   const [policies, setPolicies] = useState(initial.policies)
   const [speed, setSpeed] = useState(initial.speed)
   const [scope, setScope] = useState(initial.scope)
+  // REQ: MOD-15
+  const [profits, setProfits] = useState<ProfitUse>(initial.profits ?? DEFAULT_PROFIT_USE)
+  // REQ: X-6, SHARE-1
+  const [orders, setOrders] = useState<OrderResponse>(initial.orders ?? DEFAULT_ORDER_RESPONSE)
+  // REQ: OUT-12, SHARE-1
+  const [recovery, setRecovery] = useState<Recovery>(initial.recovery ?? DEFAULT_RECOVERY)
+  // REQ: OUT-13, SHARE-1
+  const [growth, setGrowth] = useState(initial.growth ?? true)
+  // REQ: OUT-14, SHARE-1
+  const [market, setMarket] = useState(initial.market ?? true)
+  // REQ: OUT-15, SHARE-1
+  const [enterprise, setEnterprise] = useState(initial.enterprise ?? true)
   const [selected, setSelected] = useState(shared?.selected ?? 'USA')
   // REQ: TIME-1, SHARE-1. Q1 2026 is also a valid saved date (index zero).
   const [t, setT] = useState(shared?.t ?? DEFAULT_T)
@@ -88,8 +122,8 @@ export default function App() {
   }, [])
 
   // REQ: NEWS-2, SHARE-1. All projections use one dated set of timing assumptions.
-  const result = useMemo(() => simulate({ scenarios, policies, speed, scope, newsShift: timing.newsShift }),
-    [scenarios, policies, speed, scope, timing])
+  const result = useMemo(() => simulate({ scenarios, policies, speed, scope, profits, orders, recovery, growth, market, enterprise, newsShift: timing.newsShift }),
+    [scenarios, policies, speed, scope, profits, orders, recovery, growth, market, enterprise, timing])
   const run = { ...result.config, selected, t, metric, newsDate: timing.newsDate }
   const restore = () => {
     if (!shared) return
@@ -98,6 +132,12 @@ export default function App() {
     setSelected(shared.selected)
     setScope(shared.scope)
     setSpeed(shared.speed)
+    setOrders(shared.orders ?? DEFAULT_ORDER_RESPONSE)
+    setRecovery(shared.recovery ?? DEFAULT_RECOVERY)
+    setGrowth(shared.growth ?? false)
+    setMarket(shared.market ?? false)
+    setEnterprise(shared.enterprise ?? false)
+    setProfits(shared.profits ?? DEFAULT_PROFIT_USE)
     setMetric(shared.metric)
     setScenarios(shared.scenarios)
     setPolicies(shared.policies)
@@ -134,7 +174,8 @@ export default function App() {
     const a = p.apply()
     return JSON.stringify([...(a.scenarios ?? [])].sort()) === JSON.stringify([...scenarios].sort()) &&
       JSON.stringify([...(a.policies ?? [])].sort()) === JSON.stringify([...policies].sort()) &&
-      a.speed === speed && a.scope === scope && (!a.selected || a.selected === selected)
+      a.speed === speed && a.scope === scope && profits === DEFAULT_PROFIT_USE && orders === DEFAULT_ORDER_RESPONSE &&
+      recovery === DEFAULT_RECOVERY && growth && market && enterprise && (!a.selected || a.selected === selected)
   })
   // REQ: TIME-3, TIME-4. Keep date changes independent of scenario choices.
   const seek = (quarter: number) => {
@@ -211,7 +252,12 @@ export default function App() {
               {PRESETS.map((p) => (
                 <button key={p.id} aria-pressed={p === activePreset} className={`chip${p === activePreset ? ' on' : ''}`} onClick={() => {
                   const a = p.apply()
-                  setScenarios(a.scenarios ?? []); setPolicies(a.policies ?? []); setSpeed(a.speed ?? 1); setScope(a.scope ?? 'all')
+                  setScenarios(a.scenarios ?? []); setPolicies(a.policies ?? []); setSpeed(a.speed ?? 1); setScope(a.scope ?? 'all'); setProfits(DEFAULT_PROFIT_USE)
+                  setOrders(DEFAULT_ORDER_RESPONSE)
+                  setRecovery(DEFAULT_RECOVERY)
+                  setGrowth(true)
+                  setMarket(true)
+                  setEnterprise(true)
                   if (a.selected) setSelected(a.selected)
                 }}>{p.name}</button>
               ))}
@@ -228,9 +274,92 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <p className="speed-hint muted" id="speed-hint">A 12-month rollout at Expected takes 20 months on Slow or 8 on Fast. Only adoption timing changes.</p>
+            <p className="speed-hint muted" id="speed-hint">A 12-month rollout at Aggressive takes 20 months at Cautious or 8 at Extreme. All three are faster than published forecasts. Only adoption timing changes.</p>
             {/* REQ: MOD-8 */}
-            <p className="speed-hint muted"><b>Software &amp; IT</b> assumes {SOFTWARE_PRODUCTIVITY}× its {BASELINE_LABEL} productivity at full adoption.</p>
+            <p className="speed-hint muted"><b>Software &amp; IT</b> has a technical ceiling of {SOFTWARE_PRODUCTIVITY}×. Review and rework reduce this to 1.82× per paid hour at full adoption.</p>
+          </div>
+
+          <div>
+            {/* REQ: MOD-15 */}
+            <div className="group-title" id="profits-label">Where AI profits go</div>
+            <div className="seg speed" role="group" aria-labelledby="profits-label" aria-describedby="profits-hint">
+              {PROFIT_CHOICES.map(([v, label]) => (
+                <button key={v} aria-pressed={profits === v} className={profits === v ? 'on' : ''} onClick={() => setProfits(v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="speed-hint muted" id="profits-hint">{PROFIT_CHOICES.find(([v]) => v === profits)![2]}</p>
+          </div>
+
+          <div>
+            {/* REQ: X-6 */}
+            <div className="group-title" id="orders-label">Outsourced orders</div>
+            <div className="seg speed" role="group" aria-labelledby="orders-label" aria-describedby="orders-hint">
+              {ORDER_RESPONSES.map(value => (
+                <button key={value} aria-pressed={orders === value} className={orders === value ? 'on' : ''} onClick={() => setOrders(value)}>
+                  {value === 'shrink' ? 'Shrink' : value === 'flat' ? 'Flat' : 'Grow'}
+                </button>
+              ))}
+            </div>
+            <p className="speed-hint muted" id="orders-hint">When a client automates 10% of its work, {orders === 'shrink'
+              ? 'its IT orders fall 2.6% and support orders fall 4.6%.'
+              : orders === 'flat' ? 'new orders replace all the work it brings in-house.'
+                : 'its IT orders rise 3% and support orders rise 1%.'} <Refs ids={['outsourcing']} /></p>
+          </div>
+
+          <div>
+            {/* REQ: OUT-12 */}
+            <div className="group-title" id="recovery-label">Recovery through new demand</div>
+            <div className="seg speed" role="group" aria-labelledby="recovery-label" aria-describedby="recovery-hint">
+              {RECOVERIES.map(value => (
+                <button key={value} aria-pressed={recovery === value} className={recovery === value ? 'on' : ''} onClick={() => setRecovery(value)}>
+                  {RECOVERY_LABEL[value]}
+                </button>
+              ))}
+            </div>
+            <p className="speed-hint muted" id="recovery-hint">{recoveryHint(recovery, market)} <Refs ids={[market ? 'market' : 'recovery']} /></p>
+          </div>
+
+          <div>
+            {/* REQ: OUT-14 */}
+            <Toggle className="tog" checked={market} onChange={setMarket} label="Repeat customers and business growth" descriptionId="market-hint">
+              <b>Repeat customers and business growth</b>
+            </Toggle>
+            <p className="speed-hint muted" id="market-hint">
+              {market ? 'Households and firms start with no reserves for new products. Under Moderate or Strong recovery, past sales can bring customers back and firms can use profits from extra sales to buy equipment.'
+                : 'Moderate and Strong recovery give households and firms limited opening funds. Regular pay cannot fund extra purchases.'}{' '}
+              <Refs ids={[market ? 'market' : 'recovery']} />
+            </p>
+          </div>
+
+          <div>
+            {/* REQ: OUT-13 */}
+            <Toggle className="tog" checked={growth} onChange={setGrowth} label="Productivity pay and startups" descriptionId="growth-hint">
+              <b>Productivity pay and startups</b>
+            </Toggle>
+            <p className="speed-hint muted" id="growth-hint">
+              {growth ? <>
+                {profits === 'hoard' ? 'Hoarded profits leave no AI savings for worker bonuses.'
+                  : `Workers can receive ${GROWTH.payShare * 100}% of AI savings left after other commitments.`}{' '}
+                {recovery === 'switch' ? 'Switch only rules out extra purchases.' : `Up to ${GROWTH.workerShare * 100}% of eligible extra earnings can fund new purchases.`}{' '}
+                Startups need profitable orders and installed equipment. They can reinvest or close.
+              </> : enterprise ? 'Worker bonuses are off. Only independently funded startups can enter.'
+                : 'Worker bonuses and startup entry are off.'}{' '}
+              <Refs ids={['growth']} />
+            </p>
+          </div>
+
+          <div>
+            {/* REQ: OUT-15 */}
+            <Toggle className="tog" checked={enterprise} onChange={setEnterprise} label="Wages, new firms and exports" descriptionId="enterprise-hint">
+              <b>Wages, new firms and exports</b>
+            </Toggle>
+            <p className="speed-hint muted" id="enterprise-hint">
+              {enterprise ? `Hourly pay can rise or fall with last quarter’s net output per paid hour, hiring pressure and what firms can afford. Owners can invest up to ${ENTERPRISE.equityShare * 100}% of eligible current income in new firms with profitable orders, including from abroad.`
+                : 'Hourly pay responds to hiring pressure alone. Independent startup funding is off, and past deliveries have no effect on a supplier’s share of foreign orders.'}{' '}
+              <Refs ids={['enterprise']} />
+            </p>
           </div>
 
           <div>
@@ -267,7 +396,7 @@ export default function App() {
                       <span className="ticon"><GIcon size={18} /></span>
                       <div className="snode-main">
                         <b>{g.label}</b>
-                        <span className="muted">{fmtPeople(gJobs)} workers · {((gJobs / E0.reduce((a, b) => a + b, 0)) * 100).toFixed(1)}% of jobs <Refs ids={['lf', 'ilo', 'srv']} /></span>
+                        <span className="muted">{fmtPeople(gJobs)} workers · {((gJobs / E0.reduce((a, b) => a + b, 0)) * 100).toFixed(1)}% of jobs <Refs ids={['lf', 'ilo', 'cps']} /></span>
                       </div>
                       <div className="snode-share">
                         <span className="big num">{(gGdp * 100).toFixed(1)}%</span>
@@ -291,7 +420,7 @@ export default function App() {
                           {on && <>
                             <span className="desc">{sc.blurb}</span>
                             <span className="meta">
-                              {id === 'sw' && <span className="tag">Productivity vs {BASELINE_LABEL} · {(1 / (1 - result.series[adopter.code][t].A[i])).toFixed(2)}×</span>}
+                              {id === 'sw' && <span className="tag">Capacity per hour · {result.series[adopter.code][t].productivity[i].toFixed(2)}×</span>}
                               <span className="tag">Assumed ceiling · {Math.round(ex * 100)}% of work</span>
                               <span className="tag">Half in {adopter.name} · {half >= 0 ? quarterLabel(half) : `after ${END_YEAR}`}</span>
                             </span>
@@ -341,7 +470,7 @@ export default function App() {
             </div>
             <Share run={run} snapshot={s} />
             {shared ? <div className="shared-info">
-              <span>Shared run · {scenarios.length} sectors · {policies.length} policies · {speed}× · {scope === 'all' ? 'Worldwide' : 'Adoption only in ' + adopter.name}</span>
+              <span>Shared run · {scenarios.length} sectors · {policies.length} policies · {speed}× · profits {PROFIT_CHOICES.find(([v]) => v === profits)![1].toLowerCase()} · orders {orders} · recovery {RECOVERY_LABEL[recovery].toLowerCase()} · productivity pay and startups {growth ? 'on' : 'off'} · repeat customers and business growth {market ? 'on' : 'off'} · wages, new firms and exports {enterprise ? 'on' : 'off'} · {scope === 'all' ? 'Worldwide' : 'Adoption only in ' + adopter.name}</span>
               <button className="text-button" onClick={goToControls}>Remix this run</button>
               <button className="text-button" onClick={restore}>Restore original</button>
             </div> : new URLSearchParams(location.search).has('run') && <p role="status">This link could not be read. The simulator opened with Current trajectory.</p>}
@@ -369,6 +498,7 @@ export default function App() {
             </details>
             {/* REQ: VIS-10, VIS-12, OUT-2 */}
             <CountryFigures c={c} series={S} t={t} />
+            <WorkBreakdown s={s} t={t} country={c.name} growth={growth} market={market} enterprise={enterprise} />
             {/* REQ: VIS-8, DATA-1. Fixed inputs stay separate from the live results. */}
             <h3 className="inputs-title">Fixed country inputs</h3>
             <dl className="facts" aria-label={`${c.name} fixed inputs`}>
@@ -400,6 +530,8 @@ export default function App() {
               <h2>Economy breakdown</h2>
               <p className="muted">Jobs in <span className="caption-date">{quarterLabel(t)}.</span> Shares and changes use {BASELINE_LABEL} as the baseline. Select a branch for details.</p>
             </div>
+            {/* REQ: DATA-7 */}
+            <p className="muted note">{c.employmentSource} <Refs ids={c.code === 'USA' ? ['cps', 'cps-role', 'cps-detail'] : ['ilo', 'cps', 'cps-role', ...(c.code === 'IND' ? ['nasscom'] : [])]} /></p>
             <EconomyTree scope={scope} c={c} s={s} E0={E0} scenarios={scenarios} onGroup={onGroup} onToggle={(id) => setScenarios(toggle(scenarios, id))} />
           </section>
 
@@ -484,19 +616,21 @@ export default function App() {
               </div>
               <div>
                 <h3>2. Labour market</h3>
-                <p>People compete for jobs in sectors that are easier to enter. Retraining speeds up hiring. Average pay also changes when people move to lower-paid work. The labour force stays fixed.</p>
+                <p>Review and rework absorb a quarter of automated time. Firms shorten paid hours, leave some departures unfilled and lay off a share of remaining surplus staff. Retraining helps fill vacancies. New products require investment, paying customers and an expected profit. The labour force stays fixed. <Refs ids={['staffing', 'new-work', 'ui-cover']} /></p>
               </div>
               <div>
                 <h3>3. Spending and housing</h3>
-                <p>Households receive 40% of net automation savings as lower prices. Pay, transfers and capital income affect spending. Spending, unemployment and debt influence house prices, which affect construction. Individual mortgages are outside the model. <Refs ids={['bis', 'housing']} /></p>
+                <p>Under Invested, households receive 40% of net automation savings as lower prices, and owners invest half of what they keep. Pay, transfers and capital income affect spending. Spending, unemployment and debt influence house prices, which affect construction. Extra public debt raises borrowing costs. Individual mortgages are outside the model. {/* REQ: MOD-9, MOD-12 */}<Refs ids={['bis', 'housing', 'supply']} /></p>
               </div>
               <div>
                 <h3>4. Links between countries</h3>
-                <p>Foreign IT and support orders follow client automation. Exports, remittances and foreign AI receipts respond one quarter later. Countries cannot be their own foreign clients or suppliers. <Refs ids={['outsourcing', 'assumptions']} /></p>
+                <p>Client automation can replace outsourced work or make more projects affordable. The orders control sets the net effect. Exports, remittances and foreign AI receipts respond one quarter later. Countries cannot be their own foreign clients or suppliers. <Refs ids={['outsourcing', 'assumptions']} /></p>
+                {/* REQ: OUT-15, X-7 */}
+                {enterprise && <p>Overseas orders can support a firm’s first sale even where local AI adoption stays flat. Deliveries influence future orders from abroad. <Refs ids={['enterprise']} /></p>}
               </div>
               <div>
                 <h3>Data</h3>
-                <p>The starting point uses rounded 2023–24 estimates. Numbered links identify the reference series or assumption. Shares within services and sector GDP are estimates. Projected annual pay and real GDP apply the model’s percentage changes to the starting dollar estimates. The starting pay estimate also affects the pace of physical automation.</p>
+                <p>Employment shares combine industry and occupation counts with proxy splits for detailed roles. Customer support includes service representatives across industries. The economy breakdown identifies the data used for each country. GDP and pay use rounded starting estimates and simulated percentage changes. <Refs ids={['ilo', 'cps', 'cps-role', 'cps-detail', 'rents']} /></p>
               </div>
               <div>
                 <h3>Read it as a what-if</h3>

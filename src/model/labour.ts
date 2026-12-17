@@ -10,10 +10,12 @@ export function initialLabour(employment: number[], unemployed: number) {
     E: [...employment],
     unemployed,
     hired: employment.map(() => 0),
+    unfilled: employment.map(() => 0), // REQ: MOD-16. Cumulative departures without replacement
     undisplaced: [...employment, unemployed],
     flows: employment.map(() => new Array<number>(seeking + 1).fill(0)),
     swToConstruction: 0,
     swConstructionLayoffs: 0,
+    swConstructionQuits: 0,
   }
 }
 
@@ -30,13 +32,29 @@ function move(row: number[], from: number, to: number, share: number) {
 // REQ: G-2, OUT-5. Count each layoff, including repeat layoffs, while keeping
 // the chart a snapshot of distinct workers rather than a history of moves.
 export function layOff(labour: Labour, sector: number, count: number) {
+  separate(labour, sector, count, true)
+}
+
+// REQ: MOD-16. Only an involuntary separation starts a displacement record.
+// Someone who quits a subsequent job still belongs to the original cohort.
+export function leaveUnfilled(labour: Labour, sector: number, count: number) {
+  separate(labour, sector, count, false)
+  labour.unfilled[sector] += count
+}
+
+function separate(labour: Labour, sector: number, count: number, involuntary: boolean) {
+  if (count <= 0) return
   const share = count / labour.E[sector]
   const first = labour.undisplaced[sector] * share
   labour.undisplaced[sector] -= first
-  labour.flows[sector][seeking] += first
+  if (involuntary) labour.flows[sector][seeking] += first
+  else labour.undisplaced[seeking] += first
   for (const [origin, row] of labour.flows.entries()) {
     const lost = move(row, sector, seeking, share)
-    if (origin === SECTOR_INDEX.sw && sector === SECTOR_INDEX.constr) labour.swConstructionLayoffs += lost
+    if (origin === SECTOR_INDEX.sw && sector === SECTOR_INDEX.constr) {
+      if (involuntary) labour.swConstructionLayoffs += lost
+      else labour.swConstructionQuits += lost
+    }
   }
   labour.E[sector] -= count
   labour.unemployed += count

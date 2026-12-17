@@ -28,11 +28,13 @@ try {
 
   const start = cards([], 0)
   assert.match(start.text, /Poland economy .*17,478,000 jobs Unchanged/)
-  assert.match(start.text, /ISIC J62–63 [^%]+% of GDP · 3.0% of jobs 524,340 jobs Unchanged/)
+  // REQ: DATA-7. The occupation crosswalk sets the starting headcount.
+  const polSoftware = Math.round(17478000 * COUNTRY_BY_CODE.POL.shares.sw)
+  assert.ok(start.text.includes(polSoftware.toLocaleString('en-US') + ' jobs Unchanged'))
   assert.doesNotMatch(start.text, /0\.0% jobs/)
   const later = cards(['sw'], 16)
   const software = Math.round(later.s.E[SECTOR_INDEX.sw] * 1e6)
-  assert.ok(software > 0 && software < 524340)
+  assert.ok(software > 0 && software < polSoftware)
   assert.ok(later.text.includes(software.toLocaleString('en-US') + ' jobs −'))
   assert.match(later.text, /% since Q1 2026/)
   console.log('PASS TREE-3 · Poland shows current jobs separately from employment changes')
@@ -247,11 +249,181 @@ try {
   // selection remains empty, even after the opening quarter.
   const settings = { selected: 'USA', scenarios: defaults, policies: [], scope: 'all', speed: 1, metric: 'du' }
   const series = simulate({ ...settings, newsShift: latest.newsShift }).series.USA
+  // REQ: X-6, MOD-16, MOD-17, DATA-7. Check the visitor's control and
+  // sector breakdown against a saved expansion scenario.
+  const expansion = { ...settings, orders: 'grow', t: 59, ...latest }
+  const expanded = page(encodeRun(expansion))
+  const end = simulate(expansion).series.USA.at(-1)
+  assert.match(expanded, /<button[^>]*aria-pressed="true"[^>]*>Grow<\/button>/)
+  assert.ok(expanded.includes(COUNTRY_BY_CODE.USA.employmentSource))
+  assert.ok(expanded.includes('Work changes by sector') && expanded.includes('Departures left unfilled'))
+  assert.ok(expanded.includes('Jobs on new products') && expanded.includes(end.productivity[0].toFixed(2) + '×'))
+  assert.ok(expanded.includes(fmtPeople(end.unfilled.reduce((a, b) => a + b, 0))))
+  console.log('PASS X-6, MOD-16/17, DATA-7 · saved orders, employment sources and staffing breakdown')
   const fresh = page('')
   const invalid = page('?run=invalid')
+  // REQ: OUT-12, SHARE-1. Compare the selected scenario and the displayed
+  // sales split against the country and quarter in each replayed run.
+  const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumSignificantDigits: 3 })
+  const sales = amount => amount < 1e-10 ? '$0' : amount < 1e-6 ? '&lt;$1K' : usd.format(amount * 1e9)
+  const { marketShareFor } = await vite.ssrLoadModule('/src/model/market.ts')
+  const { SRC } = await vite.ssrLoadModule('/src/model/sources.ts')
+  for (const [recovery, label] of [['switch', 'Switch only'], ['moderate', 'Moderate'], ['strong', 'Strong']]) {
+    const config = { ...expansion, selected: 'POL', recovery }
+    const markup = page(encodeRun(config))
+    const row = simulate(config).series.POL[config.t]
+    assert.ok([row.newSales, row.divertedSales, row.additionalSales, row.newExports, row.newImports, row.newOrders].every(Number.isFinite))
+    assert.match(markup, new RegExp(`<button[^>]*aria-pressed="true"[^>]*>${label}</button>`))
+    const hint = markup.match(/id="recovery-hint">(.*?)<\/p>/)?.[1]
+    assert.ok(hint?.includes(recovery === 'switch' ? 'no additional orders' : `${marketShareFor(recovery) * 100}% of regular pay`))
+    assert.ok(hint.includes(`href="#src-${SRC.market.n}"`))
+    assert.ok(markup.includes('New product sales · Poland'))
+    for (const [name, value] of [
+      ['Total delivered sales', row.newSales], ['Replacing existing purchases', row.divertedSales],
+      ['Additional sales', row.additionalSales], ['Unmet demand', row.newOrders - row.newSales],
+    ]) assert.ok(markup.includes(`<dt>${name}</dt><dd>${sales(value)}</dd>`), `${name} in ${recovery}`)
+    assert.ok(markup.includes(`<b>${sales(row.newExports)}</b> in exports`))
+    assert.ok(markup.includes(`imported <b>${sales(row.newImports)}</b>`))
+  }
+  const previous = new URLSearchParams(encodeRun(expansion))
+  // REQ: OUT-13, OUT-14, OUT-15. Compare four generations of legacy links
+  // with explicit switches and check the dashboard at a later quarter.
+  function checkGrowth(markup, enabled) {
+    const control = markup.match(/<button[^>]*aria-label="Productivity pay and startups"[^>]*>/)?.[0]
+    assert.ok(control?.includes(`aria-checked="${enabled}"`), control)
+  }
+  function checkMarket(markup, enabled) {
+    const control = markup.match(/<button[^>]*aria-label="Repeat customers and business growth"[^>]*>/)?.[0]
+    assert.ok(control?.includes(`aria-checked="${enabled}"`), control)
+    assert.equal(markup.includes('Extra purchases by income source'), enabled)
+    assert.equal(markup.includes('Equipment funded by profits from extra sales'), enabled)
+    assert.equal(markup.includes('Opening savings remaining'), !enabled)
+  }
+  function checkEnterprise(markup, enabled) {
+    const control = markup.match(/<button[^>]*aria-label="Wages, new firms and exports"[^>]*>/)?.[0]
+    assert.ok(control?.includes(`aria-checked="${enabled}"`), control)
+    assert.equal(markup.includes('Regular pay and productivity bonuses'), enabled)
+    assert.equal(markup.includes('Estimated startups including independent firms'), enabled)
+    assert.ok(markup.match(/id="enterprise-hint">(.*?)<\/p>/)?.[1].includes(`href="#src-${SRC.enterprise.n}"`))
+  }
+  checkGrowth(expanded, true)
+  checkMarket(expanded, true)
+  checkEnterprise(expanded, true)
+  const count = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 })
+  const firms = n => n < 1e-10 ? '0' : n < 1 ? '&lt;1' : count.format(n)
+  function checkPayAndEntry(markup, row) {
+    assert.ok([row.hourlyPay, row.regularPay, row.independentFirms, row.independentInvestment,
+      row.independentSales, row.independentExports].every(Number.isFinite))
+    for (const [label, amount] of [
+      ['Hourly rate · fixed sector mix', sign(row.hourlyPay - 100) + '%'],
+      ['Annual pay before bonuses', sign(row.regularPay - 100) + '%'],
+      ['Annual pay with bonuses', sign(row.wage - 100) + '%'],
+      ['Total productivity pay per year', sales(row.productivityPay)],
+      ['Startups still active', firms(row.activeFirms)],
+      ['Of these, independently funded', firms(row.independentFirms)],
+      ['Businesses started since Q1 2026', firms(row.startedFirms)],
+      ['Startups closed since Q1 2026', firms(row.closedFirms)],
+    ]) assert.ok(markup.includes(`<dt>${label}</dt><dd>${amount}</dd>`), label)
+    assert.ok(markup.includes(`Startup investment orders ran at <b>${sales(row.startupInvestment)}</b> per year`))
+    assert.ok(markup.includes(`The total includes <b>${sales(row.independentInvestment)}</b> in equipment orders`))
+    assert.ok(markup.includes(`Independent firms delivered <b>${sales(row.independentSales)}</b> of the <b>${sales(row.startupSales)}</b>`))
+    assert.ok(markup.includes(`Their sales include <b>${sales(row.independentExports)}</b> in exports`))
+  }
+  checkPayAndEntry(expanded, end)
+  const owners = end.incomePurchases - end.workerPurchases - end.repeatPurchases - end.acquisitionPurchases
+  for (const [label, amount] of [
+    ['Regular pay · repeat customers', sales(end.repeatPurchases)],
+    ['Regular pay · new customers', sales(end.acquisitionPurchases)],
+    ['Extra worker earnings', sales(end.workerPurchases)],
+    ['Additional owner income', sales(owners)],
+    ['Orders for existing firms', sales(end.profitInvestment - end.startupProfitInvestment)],
+    ['Orders for startups', sales(end.startupProfitInvestment)],
+    ['Deliveries to existing firms', sales(end.deliveredProfitInvestment - end.deliveredStartupProfit)],
+    ['Deliveries to startups', sales(end.deliveredStartupProfit)],
+  ]) assert.ok(expanded.includes(`<dt>${label}</dt><dd>${amount}</dd>`), label)
+  assert.ok(expanded.includes(`Buyers spent <b>${sales(end.incomePurchases)}</b> per year including imports`))
+  assert.ok(expanded.includes(`Orders ran at <b>${sales(end.profitInvestment)}</b> per year`))
+  assert.ok(expanded.includes(`Deliveries from earlier orders ran at <b>${sales(end.deliveredProfitInvestment)}</b> per year`))
+  assert.ok(expanded.includes(`reinvested <b>${sales(end.reinvestment)}</b> from new product profits`))
+  assert.ok(expanded.includes(`<b>${sales(end.startupProfitInvestment)}</b> in startup equipment orders`))
+  assert.doesNotMatch(expanded, /NaN|Infinity/)
+  // REQ: OUT-15, X-7. Only independent suppliers may enter with growth off.
+  const exporters = { ...expansion, selected: 'POL', scope: 'USA', growth: false, market: true, enterprise: true }
+  const foreign = page(encodeRun(exporters))
+  const poland = simulate(exporters).series.POL
+  const pol = poland[exporters.t]
+  checkGrowth(foreign, false)
+  checkMarket(foreign, true)
+  checkEnterprise(foreign, true)
+  checkView(foreign, COUNTRY_BY_CODE.POL, poland, exporters.t)
+  checkPayAndEntry(foreign, pol)
+  assert.ok(pol.A.every(a => a === 0) && pol.independentExports > 0)
+  // Counts aggregate fractional firms by sector and by start date respectively.
+  assert.ok(Math.abs(pol.activeFirms - pol.independentFirms) < 1e-8)
+  assert.equal(pol.startupInvestment, pol.independentInvestment)
+  assert.ok(foreign.includes('Only independently funded startups can enter.'))
+  const withReserves = { ...expansion, market: false, enterprise: true }
+  const mixedFunding = page(encodeRun(withReserves))
+  checkMarket(mixedFunding, false)
+  checkEnterprise(mixedFunding, true)
+  checkPayAndEntry(mixedFunding, simulate(withReserves).series.USA[withReserves.t])
+  const priorDefault = new URLSearchParams(encodeRun({ ...settings, t: 4 }))
+  priorDefault.delete('enterprise')
+  const earlier = page('?' + priorDefault)
+  checkEnterprise(earlier, false)
+  assert.match(earlier, /<button[^>]*aria-pressed="false"[^>]*>Current trajectory<\/button>/)
+  assert.ok(earlier.includes('wages, new firms and exports off') && earlier.includes('Restore original'))
+  previous.delete('enterprise')
+  const p3 = page('?' + previous)
+  const p3Series = simulate({ ...expansion, enterprise: false }).series.USA
+  checkGrowth(p3, true)
+  checkMarket(p3, true)
+  checkEnterprise(p3, false)
+  assert.ok(p3.includes('Productivity pay and estimated startups'))
+  checkView(p3, COUNTRY_BY_CODE.USA, p3Series, expansion.t)
+  console.log('PASS OUT-15 · Pay, independent firms, first exports without local adoption and previous wage rules')
+  previous.delete('market')
+  const p2 = page('?' + previous)
+  const p2Series = simulate({ ...expansion, market: false, enterprise: false }).series.USA
+  const saved = p2Series[expansion.t]
+  const local = saved.additionalSales - saved.newExports + saved.newImports
+  checkGrowth(p2, true)
+  checkMarket(p2, false)
+  checkEnterprise(p2, false)
+  assert.ok(p2.includes('Productivity pay and estimated startups'))
+  assert.match(p2, /id="recovery-hint">[^<]*Household savings start at/)
+  checkView(p2, COUNTRY_BY_CODE.USA, p2Series, expansion.t)
+  for (const [label, amount] of [
+    ['Paid from recurring income', saved.incomePurchases],
+    ['Paid from opening savings', local - saved.incomePurchases],
+    ['Opening savings remaining', saved.householdBalance],
+  ]) assert.ok(p2.includes(`<dt>${label}</dt><dd>${sales(amount)}</dd>`), label)
+  assert.ok(p2.includes(`<b>${sales(saved.workerPurchases)}</b> from extra worker earnings`))
+  console.log('PASS OUT-14 · Earnings, dedicated equipment, independent switches and saved reserve-funded runs')
+  previous.delete('growth')
+  for (const recovery of ['moderate', 'switch']) {
+    if (recovery === 'switch') previous.delete('recovery')
+    const old = page('?' + previous)
+    checkGrowth(old, false)
+    checkMarket(old, false)
+    checkEnterprise(old, false)
+    assert.ok(old.includes('Productivity pay and startups are off for this run.'))
+    assert.ok(old.includes('Restore original'))
+    const config = { ...expansion, recovery, growth: false, market: false, enterprise: false }
+    const path = simulate(config).series.USA
+    checkView(old, COUNTRY_BY_CODE.USA, path, expansion.t)
+    checkView(page(encodeRun(config)), COUNTRY_BY_CODE.USA, path, expansion.t)
+  }
+  console.log('PASS OUT-13 · Growth, funding and startup estimates replay with earlier saved runs')
+  assert.match(page('?' + previous), /<button[^>]*aria-pressed="true"[^>]*>Switch only<\/button>/)
+  console.log('PASS OUT-12 · Replayed recovery and sales, including exports, imports and unmet demand')
   assert.match(invalid, /role="status"[^>]*>[^<]*link/i)
   for (const markup of [fresh, invalid]) {
+    checkGrowth(markup, true)
+    checkMarket(markup, true)
+    checkEnterprise(markup, true)
     assert.match(markup, /<button[^>]*aria-pressed="true"[^>]*>Current trajectory<\/button>/)
+    assert.match(markup, /<button[^>]*aria-pressed="true"[^>]*>Moderate<\/button>/)
     assert.match(markup, /4 of 15 active worldwide/)
     checkView(markup, COUNTRY_BY_CODE.USA, series, 4)
   }
@@ -286,12 +458,12 @@ try {
   }
   console.log('PASS TIME-4, NEWS-2 · Live Ukraine results use automatic news or saved shifts, with a read-only log at the bottom')
 
-  // REQ: CTRL-2, MOD-8. Compare actual quarterly crossings, including readiness.
+  // REQ: CTRL-2, MOD-8, MOD-1. Compare actual quarterly crossings, including calendar-year readiness delays.
   const paths = [0.6, 1, 1.5].map(speed =>
     simulate({ scenarios: ['sw'], policies: [], scope: 'all', speed }).series)
   const half = series => series.findIndex(row => row.A[SECTOR_INDEX.sw] >= 0.30)
-  assert.deepEqual(paths.map(path => half(path.USA)), [11, 7, 5])
-  assert.deepEqual(paths.map(path => half(path.POL)), [13, 8, 5])
+  assert.deepEqual(paths.map(path => half(path.USA)), [18, 11, 7])
+  assert.deepEqual(paths.map(path => half(path.POL)), [24, 15, 10])
   for (const path of paths) {
     const saved = path.USA.at(-1).A[SECTOR_INDEX.sw]
     assert.ok(saved <= 0.60 && Math.abs(10 * (1 - saved) - 4) < 0.001)

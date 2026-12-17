@@ -40,8 +40,9 @@ export default function EconomyTree({ c, s, E0, scenarios, scope, onToggle, onGr
     const employed = ids.reduce((a, i) => a + s.E[i], 0)
     const auto = ids.reduce((a, i) => a + s.A[i] * E0[i], 0) / Math.max(1e-9, e0)
     const lost = ids.reduce((a, i) => a + s.lostAuto[i] + s.lostDemand[i], 0)
+    const unfilled = ids.reduce((a, i) => a + s.unfilled[i], 0)
     const hired = ids.reduce((a, i) => a + s.hired[i], 0)
-    return { g, jobShare: e0 / jobs0, employed, initial: e0, auto, lost, hired }
+    return { g, jobShare: e0 / jobs0, employed, initial: e0, auto, lost, hired, unfilled }
   }
   const allIds = SECTORS.map((_, i) => i)
   const total = agg(allIds)
@@ -61,7 +62,7 @@ export default function EconomyTree({ c, s, E0, scenarios, scope, onToggle, onGr
         <span className="ticon"><EconIcon size={20} /></span>
         <div className="tmain">
           <b>{c.name} economy</b>
-          <span className="muted">Starting GDP ${c.gdp >= 1000 ? `${(c.gdp / 1000).toFixed(1)}T` : `${c.gdp}B`} <Refs ids={['gdp', 'lf', 'unemp', 'ilo', 'srv', 'wage']} /></span>
+          <span className="muted">Starting GDP ${c.gdp >= 1000 ? `${(c.gdp / 1000).toFixed(1)}T` : `${c.gdp}B`} <Refs ids={['gdp', 'lf', 'unemp', 'ilo', 'cps', 'wage']} /></span>
         </div>
         <Share {...total} />
         <Change {...total} />
@@ -115,7 +116,7 @@ export default function EconomyTree({ c, s, E0, scenarios, scope, onToggle, onGr
                     <span className="ticon"><Icon2 size={18} /></span>
                     <div className="tmain">
                       <b>{sec.name}</b>
-                      <span className="muted">ISIC {sec.code}</span>
+                      <span className="muted">{sec.id === 'admin' || sec.id === 'bpo' ? 'Clerical roles across industries' : 'Approx. ISIC ' + sec.code}</span>
                     </div>
                     <Share {...values} />
                     <Change {...values} />
@@ -143,10 +144,10 @@ function Share({ g, jobShare }: { g: number; jobShare: number }) {
   )
 }
 
-// REQ: TREE-3, VIS-11. Employment in the snapshot is in millions. Compare headcounts
+// REQ: MOD-16, TREE-3, VIS-11. Employment in the snapshot is in millions. Compare headcounts
 // at the precision shown, then label the percentage separately from the level.
-function Change({ employed, initial, auto, lost, hired }: {
-  employed: number; initial: number; auto: number; lost: number; hired: number
+function Change({ employed, initial, auto, lost, hired, unfilled }: {
+  employed: number; initial: number; auto: number; lost: number; hired: number; unfilled: number
 }) {
   const jobs = Math.round(employed * 1_000_000)
   const before = Math.round(initial * 1_000_000)
@@ -160,7 +161,7 @@ function Change({ employed, initial, auto, lost, hired }: {
       </span>
       <span className="tactivity muted num">
         {/* REQ: TIME-3 */}{fmtAutomation(auto)} newly automated
-        <span className="activity-counts">{fmtPeople(lost)} lost · {fmtPeople(hired)} hired</span>
+        <span className="activity-counts">{fmtPeople(lost)} laid off · {fmtPeople(unfilled)} unfilled · {fmtPeople(hired)} hired</span>
       </span>
     </div>
   )

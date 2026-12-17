@@ -1,57 +1,125 @@
 # AI Armageddon Simulator
 
-**What happens to jobs in your country when companies elsewhere adopt AI?**
+**What happens to workers in India when UK companies automate customer support? Can an economy produce more while paying its workers less?**
 
-Explore 45 economies, 15 sectors and 60 quarters from Q1 2026 through Q4 2040. Change the pace of adoption, try five policy responses and see what happens to employment, pay, spending, housing and public finances. The simulation runs in your browser. No account or API key is needed.
+AI Armageddon Simulator is an open-source, browser-based model of **45 economies, 15 sectors and 60 quarters** from Q1 2026 to Q4 2040. Choose where AI adoption happens, then follow the effects on jobs, wages, trade, housing and public finances in any of the 45 economies.
 
-## Try a scenario
+[Run locally](#run-locally) · [Try a scenario](#try-a-scenario) · [Explore the model](DESIGN.md) · [Compare six model versions](ENTERPRISE.md) · [Contribute](CONTRIBUTING.md)
 
-1. Choose the **Country** you want to observe. Choose **Where AI is adopted** separately, or keep **Everywhere**.
-2. **Current trajectory** starts with four sectors enabled worldwide at Expected speed. The slider opens at Q1 2027. Drag left to explore 2026 or right to follow jobs, GDP and pay through Q4 2040. All eight charts under **Projected figures** run from Q1 2026 to the selected quarter. Hover or tap to inspect an earlier value, or focus a chart and use the arrow keys.
-3. Use the switch beside the active count to toggle a whole group. If some sectors are active, the first click enables all of them and the next turns the group off. A 12-month rollout at Expected takes 20 months on Slow or 8 on Fast. At full adoption, Software & IT assumes 2.5× productivity. At fixed output that saves 60% of labour time, before demand and hiring adjust.
-4. Check the **AI news log** at the bottom of the page. Timing adjustments apply automatically to matching sectors you enable. Each report includes a date, source and link.
-5. Choose **Copy link** on a hosted copy. The recipient can change settings, restore the original or share a remix. When opening a local HTML file, **Copy settings** copies only the query string so your local file path stays private.
+![World unemployment map with the United States selected, its international links and quarterly charts for jobs, GDP, pay and unemployment](docs/screenshots/world-map.png)
 
-| Try viewing | Adoption area | Question to investigate |
-|---|---|---|
-| India | United Kingdom | Do software and call-centre orders fall at the same rate? |
-| Vietnam | Japan | How much does speeding up adoption change outsourcing orders? |
-| Brazil | Everywhere | Does retraining protect pay as well as employment? |
-| South Africa | South Africa | Which sectors lose jobs from weaker spending even with local switches off in those sectors? |
-
-These are **what-if projections**. Q1 2026 is the comparison date. The 2026 results are simulated estimates. The simulator leaves earlier job losses unestimated. Starting data are rounded estimates. Task exposure, deployment reports and job losses are different quantities. See the [model and its limits](DESIGN.md).
+*In this six-sector example, US real GDP rises 1.6% while employment falls by 8.6 million jobs by Q1 2030. The figures are simulated changes from Q1 2026.*
 
 ## Run locally
 
-Use Node.js 24 and npm. From the project root run
+Use Node.js 24 or later and npm. The simulator runs entirely in your browser without an account, API key or backend service.
 
 ```sh
+git clone https://github.com/SergeyKorolev/ai-armageddon-simulator.git
+cd ai-armageddon-simulator
 npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. With its default port, try [the India example in Q1 2031](http://localhost:5173/?run=2&country=IND&scope=GBR&t=20&speed=1&sectors=admin,bpo,fin,sw&policies=&metric=it).
+Open the address Vite prints in the terminal. The example links below use its default address, [localhost:5173](http://localhost:5173/).
 
-| Command | Result |
+For a portable copy, run `npm run build:single` and open `dist-single/index.html` directly in a browser. The simulation works offline.
+
+## Try a scenario
+
+### 1. Trace the effects of automation
+
+Open the [six-sector US example][us] to reproduce the map above. To set it up by hand, start with **Current trajectory**, enable **Legal, accounting & consulting** and **Media, publishing & advertising** alongside the four default sectors, then move the timeline to **Q1 2030**.
+
+In **How the shock travels**, follow the arrows from job cuts to household income and spending. When customers spend less, firms in other sectors may cut jobs too. The charts below compare the scenario with a baseline that holds automation at its Q1 2026 level.
+
+![Flow diagram connecting automation, job cuts, household income, spending and housing, followed by six charts comparing the scenario with the baseline](docs/screenshots/economic-shock.png)
+
+### 2. Change one policy
+
+Turn on **Stronger safety net** or open the [same scenario with that policy enabled][safety]. The simulated US employment shortfall narrows from 8.6 million to 5.2 million jobs. Compare the budget deficit as well as employment to see the cost of the policy.
+
+**Where displaced workers went** follows each person from their first job loss to their current sector or job search. The cumulative layoff count can include the same person more than once.
+
+![Worker flows from six sectors to new jobs or continued job search, with the stronger safety net enabled and a table of linked economies](docs/screenshots/displaced-workers.png)
+
+### 3. Look across borders
+
+Open [India with UK-only adoption][india]. **Country** selects the economy you observe. **Where AI is adopted** selects the economy introducing automation. Switch **Outsourced orders** between **Shrink**, **Flat** and **Grow** and compare IT orders with call-centre orders.
+
+Use **Copy link** to share a run, including its news timing. A local HTML file offers **Copy settings** so your file path stays private.
+
+[us]: http://localhost:5173/?run=2&country=USA&scope=all&t=16&speed=1&sectors=admin,bpo,fin,media,prof,sw&policies=&metric=du&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
+[safety]: http://localhost:5173/?run=2&country=USA&scope=all&t=16&speed=1&sectors=admin,bpo,fin,media,prof,sw&policies=safetynet&metric=du&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
+[india]: http://localhost:5173/?run=2&country=IND&scope=GBR&t=20&speed=1&sectors=admin,bpo,fin,sw&policies=&metric=it&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
+
+## How to read the results
+
+**Treat these results as what-if scenarios.** The model has yet to be validated for forecasting. Its baseline holds jobs, output and the workforce fixed. Starting figures are rounded estimates. The simulation omits inflation, demographic change and unrelated shocks, and it does not estimate job losses before Q1 2026.
+
+- **Work and pay.** Time saved on a task can reduce hours, hiring or headcount. Under **How work changes**, compare hourly rates with annual pay before bonuses.
+- **New demand.** The current model starts with zero household and business reserves for new products. Look at repeat purchases, independent firms and exports to see how current earnings can finance growth.
+- **Policy choices.** Compare a stronger safety net, retraining, an AI dividend tax, public works and central bank easing. Change one setting at a time to see its effect.
+
+| Question | Where to look |
 |---|---|
-| `npm test` | Offline simulation, sharing, feed and employment card tests |
-| `npm run lint` | Source checks |
-| `npm run news:update` | Refresh the 90-day news snapshot over HTTPS |
-| `npm run build` | Type-checked static site in `dist/` |
-| `npm run build:single` | Standalone preview in `dist-single/index.html` |
+| How does the model calculate each quarter? | [Model design and limitations](DESIGN.md) · [Simulation engine](src/model/engine.ts) |
+| Where do the inputs come from? | [Employment data](EMPLOYMENT.md) · [US occupation mapping](US-MATRIX.md) · [Sources and assumptions](src/model/sources.ts) |
+| Which results depend on the assumptions? | [Six-version stress tests](ENTERPRISE.md) · [Archived benchmarks and units](scripts/benchmarks/README.md) |
 
-Both builds use the snapshot on disk. Rebuild after a refresh. The preview includes the code, map, data, icons and license notices. Google Fonts requests are optional and system fonts work offline.
+## Development
 
-## How updates work
+The app uses React, TypeScript and Vite. The [economic model](src/model) runs independently of the [interface](src/ui), so you can test scenarios from the command line.
 
-[The importer](scripts/update-news.mjs) reads [OpenAI](https://openai.com/news/rss.xml), [Google](https://blog.google/innovation-and-ai/technology/ai/rss/) and [AWS](https://aws.amazon.com/blogs/machine-learning/feed/) RSS feeds. It records matched headlines, dates and links. The [timing rule](src/model/timing.ts) moves a sector’s adoption curve one quarter per report, capped at two quarters either way. New runs use the bundled update. Shared runs record the date and sector shifts, so opening the same link after a refresh preserves the timing assumptions. A vendor’s announcement alone cannot establish the rate at which an economy is adopting AI.
+| Command | Purpose |
+|---|---|
+| `npm test` | Run offline checks for the model, employment data, sharing, news and interface |
+| `npm run lint` | Check the source with Oxlint |
+| `npm run stress` | Run scenarios with news timing fixed to 16 December 2026 |
+| `npm run compare` | Compare the original model and revisions P0 through P4 |
+| `npm run build` | Type-check and build the static site in `dist/` |
+| `npm run build:single` | Build a standalone HTML file in `dist-single/` |
 
-[GitHub Actions](.github/workflows/build.yml) checks pushes and pull requests. Scheduled runs at 06:17 UTC and manual runs refresh the news and build downloadable artifacts. Failed refreshes preserve the last successful snapshot and block deployment. The daily workflow requires an active GitHub repository with Actions enabled. Opening an existing HTML file cannot start background updates.
+<details>
+<summary>Reproduce earlier models and export results</summary>
 
-To host a copy, deploy `dist/` to a static host. For the optional [GitHub Pages workflow](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), set the Pages source to GitHub Actions and set the repository variable `PUBLISH_PAGES` to `true`. Dispatch the workflow on the default branch. The publishing step is disabled by default.
+Fresh runs use P4 with **Moderate** recovery. To step back through the revisions, turn off the following settings in order. Each step keeps the earlier switches off.
 
-## Contribute
+| Version | Change |
+|---|---|
+| P3 | Turn off **Wages, new firms and exports** |
+| P2 | Turn off **Repeat customers and business growth** to restore opening reserves |
+| P1 | Turn off **Productivity pay and startups** |
+| P0 | Set **Recovery through new demand** to **Switch only** |
 
-Find a surprising result? Submit its scenario link and the assumption you would change. Evidence from a local statistical office, a documented AI withdrawal or a reproducible counterexample is especially useful. See [Contributing](CONTRIBUTING.md), [Requirements](REQUIREMENTS.md) and [Design](DESIGN.md).
+Run `npm run stress -- --verify-p3` to check the P3 archive. The same command accepts `--verify-p2`, `--verify-p1` or `--verify-p0`. The original model is available in the archived comparison.
 
-Original code is available under the [MIT license](LICENSE). The world map uses [Natural Earth](https://www.naturalearthdata.com/) via world-atlas. The static release includes `THIRD_PARTY_NOTICES.md`. The standalone file embeds those notices. External statistics, fonts and linked reporting retain their own terms.
+To export a complete run and all 15 pairwise comparisons, use the same results file for both steps.
+
+```sh
+node scripts/stress-model.mjs --json > results.json
+node scripts/compare-models.mjs --csv results.json > comparison.csv
+```
+
+</details>
+
+<details>
+<summary>Refresh the news snapshot and deploy a build</summary>
+
+Run `npm run news:update` to refresh the 90-day snapshot over HTTPS, then rebuild. The [importer](scripts/update-news.mjs) reads OpenAI, Google and AWS feeds. The [timing rule](src/model/timing.ts) moves a sector’s adoption curve by up to two quarters in either direction. A vendor announcement gives limited evidence about adoption across an economy.
+
+The [GitHub Actions workflow](.github/workflows/build.yml) checks pushes and pull requests. Scheduled runs at 06:17 UTC and manual runs refresh the news and upload the `preview` and `static-site` artifacts. A failed refresh preserves the previous snapshot and blocks publication.
+
+Serve the entire `dist/` directory on a static host. To enable GitHub Pages, choose GitHub Actions as the Pages source, set the repository variable `PUBLISH_PAGES` to `true` and run the workflow on the default branch. Publishing is disabled by default.
+
+</details>
+
+## Contributing
+
+Found a surprising result? Use the [issue templates](.github/ISSUE_TEMPLATE) to report it. Include the scenario link, country, quarter and metric. For a data correction, include the source, year, units and any calculations.
+
+See the [contribution guide](CONTRIBUTING.md) and [requirements](REQUIREMENTS.md) before changing the model or interface. For a model change, show a before-and-after run and one scenario that should stay unchanged.
+
+## License
+
+The project code uses the [MIT license](LICENSE). The world map uses [Natural Earth](https://www.naturalearthdata.com/) via world-atlas. The static build includes `THIRD_PARTY_NOTICES.md`, and the standalone file embeds the notices. External statistics, fonts and linked reporting retain their own terms.

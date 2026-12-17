@@ -38,7 +38,8 @@ export default function WorldMap({ result, t, metric, setMetric, selected, onSel
     const proj = geoEqualEarth().fitExtent([[4, 4], [width - 4, height - 4]], { type: 'FeatureCollection', features: FEATURES } as FeatureCollection)
     return { path: geoPath(proj), proj }
   }, [width, height])
-  const shapes = useMemo(() => FEATURES.map((f) => ({ id: String(f.id), d: path(f) ?? '' })), [path])
+  // REQ: G-4. Keep unnumbered map features distinct when a run is recomputed.
+  const shapes = useMemo(() => FEATURES.map((f) => ({ id: String(f.id ?? f.properties.name), d: path(f) ?? '' })), [path])
 
   const arcs = useMemo(() => {
     const c = COUNTRY_BY_CODE[selected]

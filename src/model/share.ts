@@ -1,5 +1,7 @@
 import { COUNTRIES } from './countries'
-import { START_YEAR, STEPS, type SimConfig } from './engine'
+import { DEFAULT_PROFIT_USE, PROFIT_USES, START_YEAR, STEPS, type ProfitUse, type SimConfig } from './engine'
+import { DEFAULT_ORDER_RESPONSE, ORDER_RESPONSES } from './foreign'
+import { DEFAULT_RECOVERY, RECOVERIES } from './recovery'
 import { POLICIES, SCENARIOS } from './scenarios'
 import type { MetricId } from '../ui/metrics'
 
@@ -23,6 +25,18 @@ export function encodeRun(run: Run): string {
     policies: [...run.policies].sort().join(','),
     metric: run.metric,
   })
+  // REQ: MOD-15, SHARE-1. Links made before the choice existed open as Invested.
+  if ((run.profits ?? DEFAULT_PROFIT_USE) !== DEFAULT_PROFIT_USE) params.set('profits', run.profits!)
+  // REQ: X-6, SHARE-1. Pin the response even when it matches today's default.
+  params.set('orders', run.orders ?? DEFAULT_ORDER_RESPONSE)
+  // REQ: OUT-12, SHARE-1. A new link always records its recovery scenario.
+  params.set('recovery', run.recovery ?? DEFAULT_RECOVERY)
+  // REQ: OUT-13, SHARE-1. New runs opt in unless the switch was turned off.
+  params.set('growth', run.growth === false ? '0' : '1')
+  // REQ: OUT-14, SHARE-1. Pin the funding rules independently of startup entry.
+  params.set('market', run.market === false ? '0' : '1')
+  // REQ: OUT-15, SHARE-1. Record regular wage and independent supplier rules.
+  params.set('enterprise', run.enterprise === false ? '0' : '1')
   const shifts = Object.entries(run.newsShift ?? {}).map(([id, n]) => `${id}:${n}`).sort()
   if (shifts.length || (run.newsDate !== undefined && run.newsShift !== undefined)) {
     if (!run.newsDate || !validDate(run.newsDate)) throw new TypeError('An adjusted run requires a valid news date.')
@@ -65,7 +79,30 @@ export function readRun(search: string): Run | null {
   const t = Number(quarter) + (version === '1' ? (2027 - START_YEAR) * 4 : 0)
   if (t < 0 || t >= STEPS) return null
   if (!speed || !['0.6', '1', '1.5'].includes(speed) || !metric || !scenarios || !enabledPolicies) return null
-  const run: Run = { selected, scope, t, speed: Number(speed), metric, scenarios, policies: enabledPolicies }
+  const profitParam = p.get('profits')
+  const profits = profitParam === null ? DEFAULT_PROFIT_USE : PROFIT_USES.find(id => id === profitParam)
+  if (!profits) return null
+  // REQ: X-6, SHARE-1. Older links use the revised model's contraction case.
+  const orderParam = p.get('orders') ?? DEFAULT_ORDER_RESPONSE
+  const orders = ORDER_RESPONSES.find(id => id === orderParam)
+  if (!orders) return null
+  // REQ: OUT-12, SHARE-1. Older runs financed new products only by switching purchases.
+  const recoveryParam = p.get('recovery') ?? 'switch'
+  const recovery = RECOVERIES.find(id => id === recoveryParam)
+  if (!recovery) return null
+  // REQ: OUT-13…15, SHARE-1. A link predating a switch keeps that feature off.
+  const flag = (key: string) => {
+    const value = p.get(key) ?? '0'
+    return value === '0' ? false : value === '1' ? true : null
+  }
+  const growth = flag('growth')
+  const market = flag('market')
+  const enterprise = flag('enterprise')
+  if (growth === null || market === null || enterprise === null) return null
+  const run: Run = {
+    selected, scope, t, speed: Number(speed), metric, scenarios, policies: enabledPolicies,
+    profits: profits as ProfitUse, orders, recovery, growth, market, enterprise,
+  }
 
   const newsDate = p.get('date')
   const shifts = p.get('shift')

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { COUNTRY_BY_CODE, type Country } from '../model/countries'
-import { SECTORS } from '../model/sectors'
+import { COUNTRY_BY_CODE, sectorGdpShares, type Country } from '../model/countries'
 import type { Snap } from '../model/engine'
 
 // REQ: SEC-7, X-4. Always name the area of adoption, even while viewing a spillover.
@@ -10,11 +9,9 @@ export function adoptionTarget(scope: string) {
   return `in ${article}${COUNTRY_BY_CODE[scope].name}`
 }
 
-// REQ: SEC-5, TREE-2. Use the same starting value-added weights as the model.
+// REQ: SEC-5, TREE-2, DATA-5. Use the same starting value-added weights as the model.
 export function gdpShares(c: Country): number[] {
-  const raw = SECTORS.map((sec) => c.shares[sec.id] * sec.wage)
-  const sum = raw.reduce((a, b) => a + b, 0)
-  return raw.map((r) => r / sum)
+  return sectorGdpShares(c)
 }
 
 // REQ: TREE-3, OUT-3. Distinguish early adoption from a switch that's off.

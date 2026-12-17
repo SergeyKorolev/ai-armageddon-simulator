@@ -22,30 +22,57 @@ const links = Object.fromEntries(COUNTRIES.map(c => [c.code, {
   senders: Object.entries(c.remitFrom),
 }]))
 
-// REQ: X-1, X-2, X-3, OUT-4
+// REQ: MOD-19. Reuse seller-side trade weights for bilateral new orders.
+export const tradeDestinations = (code: string) => links[code].buyers
+
+// REQ: X-6. All fractions below are scenario assumptions. A client can
+// substitute for routine outsourced work and commission additional projects
+// as its cost of undertaking them falls. Both changes use initial volume.
+export const ORDER_RESPONSES = ['shrink', 'flat', 'grow'] as const
+export type OrderResponse = typeof ORDER_RESPONSES[number]
+export const DEFAULT_ORDER_RESPONSE: OrderResponse = 'shrink'
+export const AI_COST_SHARE = 0.3
+const SUBSTITUTION = { sw: 0.4, bpo: 0.6 }
+type Service = keyof typeof SUBSTITUTION
+
+// Signed fractional change in one client's orders. The numeric override
+// reproduces the original linear sensitivity sweep for offline comparisons.
+export function orderChange(service: Service, automated: number, response: OrderResponse | number = DEFAULT_ORDER_RESPONSE) {
+  if (typeof response === 'number') return -response * automated
+  const displaced = SUBSTITUTION[service] * automated
+  const costReduction = (1 - AI_COST_SHARE) * automated
+  // Flat replaces exactly the volume displaced. Expansion is measured at
+  // baseline prices and enters the supplier's demand once.
+  const expansion = response === 'flat' ? displaced : costReduction * (response === 'grow' ? 1 : 0.2)
+  return expansion - displaced
+}
+
+// REQ: X-1, X-2, X-3, X-6, OUT-4
 export function foreignDemand(
   c: Country, t: number, autoA: Record<string, number[][]>,
   prevImport: Record<string, number>, prevLow: Record<string, number>,
+  response: OrderResponse | number = DEFAULT_ORDER_RESPONSE,
 ) {
   const { clients, buyers, senders } = links[c.code]
-  function orders(sector: number) {
-    let loss = 0
-    const named: { code: string; drop: number }[] = []
+  function orders(service: Service) {
+    const sector = SECTOR_INDEX[service]
+    let change = 0
+    const named: { code: string; magnitude: number }[] = []
     for (const [code, weight] of clients) {
-      const drop = weight * 1.2 * autoA[code][t][sector]
-      loss += drop
-      if (drop > 0 && code in c.itClients) named.push({ code, drop })
+      const contribution = weight * orderChange(service, autoA[code][t][sector], response)
+      change += contribution
+      if (contribution && code in c.itClients) named.push({ code, magnitude: Math.abs(contribution) })
     }
-    // Rank by the actual contribution to this sector's loss. Never infer a
+    // Rank by the actual contribution to this sector's change. Never infer a
     // named relationship from a GDP weight for an unlisted market.
-    const names = named.sort((a, b) => b.drop - a.drop).slice(0, 2).map(({ code }) => {
+    const names = named.sort((a, b) => b.magnitude - a.magnitude).slice(0, 2).map(({ code }) => {
       const article = ['USA', 'GBR', 'NLD', 'PHL', 'ARE'].includes(code) ? 'the ' : ''
       return article + COUNTRY_BY_CODE[code].name
     })
-    return { index: Math.max(0.05, 1 - loss), clients: names.join(' and ') || (loss > 0 ? 'unlisted markets' : '') }
+    return { index: Math.max(0.05, 1 + change), clients: names.join(' and ') || (change ? 'unlisted markets' : '') }
   }
-  const it = orders(SECTOR_INDEX.sw)
-  const bpo = orders(SECTOR_INDEX.bpo)
+  const it = orders('sw')
+  const bpo = orders('bpo')
   // Apply changes relative to baseline. Unlisted remittance sources stay flat.
   const exportsI = buyers.reduce((index, [code, w]) => index + w * (prevImport[code] - 1), 1)
   const remitI = senders.reduce((index, [code, w]) => index + w * (prevLow[code] - 1), 1)

@@ -9,23 +9,23 @@ interface N { id: string; x: number; y: number; label: string; value: string; se
 
 const BW = 152, BH = 74
 
-// REQ: OUT-3, G-2, X-1, X-2, X-3
+// REQ: MOD-16, X-6, OUT-3, G-2, X-1, X-2, X-3
 export default function Cascade({ c, s, E0 }: { c: Country; s: Snap; E0: number[] }) {
   const tot0 = E0.reduce((a, b) => a + b, 0)
   const autoShare = s.A.reduce((a, v, i) => a + v * E0[i], 0) / tot0
   const replaced = s.lostAuto.reduce((a, b) => a + b, 0)
   const second = s.lostDemand.reduce((a, b) => a + b, 0)
   const easy = [SECTOR_INDEX.constr, SECTOR_INDEX.hosp, SECTOR_INDEX.retail, SECTOR_INDEX.trans]
-  const easyW = easy.reduce((a, i) => a + s.W[i] * E0[i], 0) / easy.reduce((a, i) => a + E0[i], 0)
+  const easyW = easy.reduce((a, i) => a + s.W[i] * s.hours[i] * E0[i], 0) / easy.reduce((a, i) => a + E0[i], 0)
   const ci = SECTOR_INDEX.constr
   const conR = s.E[ci] / E0[ci]
-  const ordersSev = Math.max(100 - s.itI, 100 - s.bpoI) * c.itDep / 25
+  const ordersSev = (100 - (Math.abs(s.itI - 100) >= Math.abs(s.bpoI - 100) ? s.itI : s.bpoI)) * c.itDep / 25
   const exportsSev = (100 - s.exportsI) / 10
   const remitSev = ((100 - s.remitI) / 10) * Math.min(1, c.remit / 4)
   const construction = [
     { label: 'Construction hires', count: s.swToConstruction },
     { label: 'Later layoffs', count: s.swConstructionLayoffs },
-    { label: 'Working there now', count: s.swToConstruction - s.swConstructionLayoffs },
+    { label: 'Working there now', count: s.swToConstruction - s.swConstructionLayoffs - s.swConstructionQuits },
   ]
 
   const nodes: N[] = [
@@ -112,7 +112,7 @@ export default function Cascade({ c, s, E0 }: { c: Country; s: Snap; E0: number[
           <HardHat x={14} y={12} width={16} height={16} color={CYCLE[0]} />
           <text x={38} y={25} fontSize={14} fontWeight={600} fill="var(--ink)">Software &amp; IT → Construction</text>
           <text x={14} y={44} fontSize={11} fill="var(--muted)">Workers first displaced from software &amp; IT.</text>
-          <text x={14} y={60} fontSize={11} fill="var(--muted)">Hires and layoffs include repeat moves.</text>
+          <text x={14} y={60} fontSize={11} fill="var(--muted)">Current jobs also exclude later quits.</text>
           {construction.map(({ label, count }, i) => (
             <g key={label} transform={`translate(${280 + i * 160},0)`}>
               <line x1={0} x2={0} y1={14} y2={60} stroke="var(--line)" />

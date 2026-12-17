@@ -24,7 +24,7 @@ export const ADOPTION_ACCELERATION = 3
 type Def = [SectorId, Scenario['kind'], number, number, number, boolean, string, string]
 // sector, kind, automation ceiling, curve midpoint, curve width, on by default, what changes, evidence
 const DEFS: Def[] = [
-  ['sw', 'cognitive', 1 - 1 / SOFTWARE_PRODUCTIVITY, 2029, 1.6, true, 'Software agents write code, run tests and handle routine fixes.', 'At full adoption, 4 people could handle the same workload as 10. Demand and hiring affect actual jobs.'],
+  ['sw', 'cognitive', 1 - 1 / SOFTWARE_PRODUCTIVITY, 2029, 1.6, true, 'Software agents write code, run tests and handle routine fixes.', 'At full adoption, 10 hours of work take 5.5 hours after review. Shorter schedules and demand affect staffing.'],
   ['bpo', 'cognitive', 0.6, 2028, 1.5, true, 'Voice and chat agents handle routine tickets and support calls.', 'Repetitive clerical tasks are highly exposed. Complex cases still need people.'],
   ['admin', 'cognitive', 0.42, 2030, 1.8, true, 'Tools process bookings, forms and routine payroll tasks.', 'Clerical exposure supports a higher ceiling. Disputes and exceptions limit it.'],
   ['fin', 'cognitive', 0.35, 2030, 1.8, true, 'Automation handles claims, reporting and document checks.', 'Document analysis is exposed. Responsibility for lending decisions limits the assumed shift.'],
