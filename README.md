@@ -4,7 +4,7 @@
 
 AI Armageddon Simulator is an open-source, browser-based model of **45 economies, 15 sectors and 60 quarters** from Q1 2026 to Q4 2040. Choose where AI adoption happens, then follow the effects on jobs, wages, trade, housing and public finances in any of the 45 economies.
 
-[Run locally](#run-locally) · [Try a scenario](#try-a-scenario) · [Explore the model](DESIGN.md) · [Compare six model versions](ENTERPRISE.md) · [Contribute](CONTRIBUTING.md)
+**[Live demo](https://sergeykorolev.github.io/ai-armageddon-simulator/)** · [Try a scenario](#try-a-scenario) · [Run locally](#run-locally) · [Explore the model](DESIGN.md) · [Compare six model versions](ENTERPRISE.md) · [Contribute](CONTRIBUTING.md)
 
 ![World unemployment map with the United States selected, its international links and quarterly charts for jobs, GDP, pay and unemployment](docs/screenshots/world-map.png)
 
@@ -21,11 +21,13 @@ npm ci
 npm run dev
 ```
 
-Open the address Vite prints in the terminal. The example links below use its default address, [localhost:5173](http://localhost:5173/).
+Open the address Vite prints in the terminal, usually `http://localhost:5173/`.
 
 For a portable copy, run `npm run build:single` and open `dist-single/index.html` directly in a browser. The simulation works offline.
 
 ## Try a scenario
+
+These examples open in the live demo. Each link preserves the settings and news timing used for that run.
 
 ### 1. Trace the effects of automation
 
@@ -49,9 +51,9 @@ Open [India with UK-only adoption][india]. **Country** selects the economy you o
 
 Use **Copy link** to share a run, including its news timing. A local HTML file offers **Copy settings** so your file path stays private.
 
-[us]: http://localhost:5173/?run=2&country=USA&scope=all&t=16&speed=1&sectors=admin,bpo,fin,media,prof,sw&policies=&metric=du&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
-[safety]: http://localhost:5173/?run=2&country=USA&scope=all&t=16&speed=1&sectors=admin,bpo,fin,media,prof,sw&policies=safetynet&metric=du&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
-[india]: http://localhost:5173/?run=2&country=IND&scope=GBR&t=20&speed=1&sectors=admin,bpo,fin,sw&policies=&metric=it&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
+[us]: https://sergeykorolev.github.io/ai-armageddon-simulator/?run=2&country=USA&scope=all&t=16&speed=1&sectors=admin,bpo,fin,media,prof,sw&policies=&metric=du&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
+[safety]: https://sergeykorolev.github.io/ai-armageddon-simulator/?run=2&country=USA&scope=all&t=16&speed=1&sectors=admin,bpo,fin,media,prof,sw&policies=safetynet&metric=du&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
+[india]: https://sergeykorolev.github.io/ai-armageddon-simulator/?run=2&country=IND&scope=GBR&t=20&speed=1&sectors=admin,bpo,fin,sw&policies=&metric=it&orders=shrink&recovery=moderate&growth=1&market=1&enterprise=1&date=2026-12-16&shift=bpo:2,fin:2,media:1,prof:1,sw:2
 
 ## How to read the results
 
@@ -110,7 +112,7 @@ Run `npm run news:update` to refresh the 90-day snapshot over HTTPS, then rebuil
 
 The [GitHub Actions workflow](.github/workflows/build.yml) checks pushes and pull requests. Scheduled runs at 06:17 UTC and manual runs refresh the news and upload the `preview` and `static-site` artifacts. A failed refresh preserves the previous snapshot and blocks publication.
 
-Serve the entire `dist/` directory on a static host. To enable GitHub Pages, choose GitHub Actions as the Pages source, set the repository variable `PUBLISH_PAGES` to `true` and run the workflow on the default branch. Publishing is disabled by default.
+The live demo runs on GitHub Pages. Successful scheduled and manual runs on `main` publish the contents of `dist/`. To deploy a fork, choose GitHub Actions as the Pages source, set the repository variable `PUBLISH_PAGES` to `true` and run the workflow on the default branch.
 
 </details>
 
