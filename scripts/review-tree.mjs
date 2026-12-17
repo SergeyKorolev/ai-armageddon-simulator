@@ -262,6 +262,14 @@ try {
   console.log('PASS X-6, MOD-16/17, DATA-7 · saved orders, employment sources and staffing breakdown')
   const fresh = page('')
   const invalid = page('?run=invalid')
+  // REQ: CTRL-1, G-4. Keep mobile navigation when opening a fresh or saved run.
+  for (const markup of [fresh, invalid, expanded]) {
+    const sidebar = markup.match(/<aside[^>]*id="controls"[^>]*>(.*?)<\/aside>/s)?.[1] ?? ''
+    assert.doesNotMatch(sidebar, /Quick start|Current trajectory|Everything plausible|US shock, seen from Poland|Soft landing/)
+    assert.match(sidebar, /Adoption speed<.*?href="#results">View results ↑<\/a>/s)
+    assert.match(sidebar.split('<button')[1], /^[^>]*>Cautious</)
+  }
+  console.log('PASS CTRL-1 · Controls open with Adoption speed and retain the mobile link to results')
   // REQ: OUT-12, SHARE-1. Compare the selected scenario and the displayed
   // sales split against the country and quarter in each replayed run.
   const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumSignificantDigits: 3 })
@@ -371,7 +379,6 @@ try {
   priorDefault.delete('enterprise')
   const earlier = page('?' + priorDefault)
   checkEnterprise(earlier, false)
-  assert.match(earlier, /<button[^>]*aria-pressed="false"[^>]*>Current trajectory<\/button>/)
   assert.ok(earlier.includes('wages, new firms and exports off') && earlier.includes('Restore original'))
   previous.delete('enterprise')
   const p3 = page('?' + previous)
@@ -422,7 +429,7 @@ try {
     checkGrowth(markup, true)
     checkMarket(markup, true)
     checkEnterprise(markup, true)
-    assert.match(markup, /<button[^>]*aria-pressed="true"[^>]*>Current trajectory<\/button>/)
+    assert.match(markup, /<button[^>]*aria-pressed="true"[^>]*>Aggressive</)
     assert.match(markup, /<button[^>]*aria-pressed="true"[^>]*>Moderate<\/button>/)
     assert.match(markup, /4 of 15 active worldwide/)
     checkView(markup, COUNTRY_BY_CODE.USA, series, 4)

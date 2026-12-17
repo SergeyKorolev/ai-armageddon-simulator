@@ -107,7 +107,6 @@ main.main { padding: 20px; display: flex; flex-direction: column; gap: 28px }
 
 /* sidebar controls */
 .group-title { font: 600 13px var(--body); color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between }
-.presets { display: flex; flex-wrap: wrap; gap: 6px }
 .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-size: 13px; min-height: 34px }
 .chip:hover { border-color: var(--accent) }
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent) }

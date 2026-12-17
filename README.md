@@ -31,7 +31,7 @@ These examples open in the live demo. Each link preserves the settings and news 
 
 ### 1. Trace the effects of automation
 
-Open the [six-sector US example][us] to reproduce the map above. To set it up by hand, start with **Current trajectory**, enable **Legal, accounting & consulting** and **Media, publishing & advertising** alongside the four default sectors, then move the timeline to **Q1 2030**.
+Open the [six-sector US example][us] to reproduce the map above. To set it up by hand, open a fresh run, enable **Legal, accounting & consulting** and **Media, publishing & advertising** alongside the four default sectors, then move the timeline to **Q1 2030**.
 
 In **How the shock travels**, follow the arrows from job cuts to household income and spending. When customers spend less, firms in other sectors may cut jobs too. The charts below compare the scenario with a baseline that holds automation at its Q1 2026 level.
 

@@ -64,15 +64,8 @@ function recoveryHint(recovery: Recovery, market: boolean) {
 const countryOptions = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name)).map(x => <option key={x.code} value={x.code}>{x.name}</option>)
 const BASE = simulate({ scenarios: [], policies: [], speed: 1, scope: 'all' })
 
-interface Preset { id: string; name: string; apply: () => Partial<SimConfig> & { selected?: string } }
-// REQ: CTRL-1, SEC-6. New visits and Quick start use the same settings.
+// REQ: SEC-6. New visits and invalid links use the same settings.
 const CURRENT_TRAJECTORY: SimConfig = { scenarios: DEFAULT_SCEN, policies: [], speed: 1, scope: 'all' }
-const PRESETS: Preset[] = [
-  { id: 'now', name: 'Current trajectory', apply: () => CURRENT_TRAJECTORY },
-  { id: 'all', name: 'Everything plausible', apply: () => ({ scenarios: SCENARIOS.map((s) => s.id), policies: [], speed: 1, scope: 'all' }) },
-  { id: 'us', name: 'US shock, seen from Poland', apply: () => ({ scenarios: DEFAULT_SCEN, policies: [], speed: 1, scope: 'USA', selected: 'POL' }) },
-  { id: 'soft', name: 'Soft landing', apply: () => ({ scenarios: SCENARIOS.map((s) => s.id), policies: POLICIES.map((p) => p.id), speed: 1, scope: 'all' }) },
-]
 
 const KIND_LABEL: Record<SimEvent['kind'], string> = {
   automation: 'Automation', labour: 'Jobs', demand: 'Spending', housing: 'Housing', fiscal: 'Budget', spillover: 'Abroad',
@@ -170,13 +163,6 @@ export default function App() {
   const B = BASE.series[selected]
   const s = S[t]
   const E0 = S[0].E
-  const activePreset = PRESETS.find(p => {
-    const a = p.apply()
-    return JSON.stringify([...(a.scenarios ?? [])].sort()) === JSON.stringify([...scenarios].sort()) &&
-      JSON.stringify([...(a.policies ?? [])].sort()) === JSON.stringify([...policies].sort()) &&
-      a.speed === speed && a.scope === scope && profits === DEFAULT_PROFIT_USE && orders === DEFAULT_ORDER_RESPONSE &&
-      recovery === DEFAULT_RECOVERY && growth && market && enterprise && (!a.selected || a.selected === selected)
-  })
   // REQ: TIME-3, TIME-4. Keep date changes independent of scenario choices.
   const seek = (quarter: number) => {
     setPlaying(false)
@@ -247,26 +233,11 @@ export default function App() {
       <div className="shell" id="results">
         <aside className="side" id="controls">
           <div>
-            <div className="group-title">Quick start <a className="mobile-back" href="#results">View results ↑</a></div>
-            <div className="presets">
-              {PRESETS.map((p) => (
-                <button key={p.id} aria-pressed={p === activePreset} className={`chip${p === activePreset ? ' on' : ''}`} onClick={() => {
-                  const a = p.apply()
-                  setScenarios(a.scenarios ?? []); setPolicies(a.policies ?? []); setSpeed(a.speed ?? 1); setScope(a.scope ?? 'all'); setProfits(DEFAULT_PROFIT_USE)
-                  setOrders(DEFAULT_ORDER_RESPONSE)
-                  setRecovery(DEFAULT_RECOVERY)
-                  setGrowth(true)
-                  setMarket(true)
-                  setEnterprise(true)
-                  if (a.selected) setSelected(a.selected)
-                }}>{p.name}</button>
-              ))}
+            {/* REQ: CTRL-1, CTRL-2, G-4 */}
+            <div className="group-title">
+              <span id="speed-label">Adoption speed</span>
+              <a className="mobile-back" href="#results">View results ↑</a>
             </div>
-          </div>
-
-          <div>
-            {/* REQ: CTRL-2 */}
-            <div className="group-title" id="speed-label">Adoption speed</div>
             <div className="seg speed" role="group" aria-labelledby="speed-label" aria-describedby="speed-hint">
               {SPEEDS.map(([v, label]) => (
                 <button key={label} aria-pressed={speed === v} className={speed === v ? 'on' : ''} onClick={() => setSpeed(v)}>
